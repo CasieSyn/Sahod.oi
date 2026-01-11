@@ -1,0 +1,21 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(git -C \"e:\\\\Personal Projects\\\\sinoy-react\" log --oneline -20)",
+      "Bash(npx create-next-app:*)",
+      "Bash(printf:*)",
+      "Bash(npm install:*)",
+      "Bash(npx shadcn@latest add:*)",
+      "Bash(dir:*)",
+      "Bash(npx tsc --noEmit)",
+      "Bash(cmd /c copy:*)",
+      "Bash(cmd /c del \"E:\\\\Personal Projects\\\\New folder\\\\pay-records\\\\src\\\\app\\\\\\(dashboard\\)\\\\dashboard\\\\page-new.tsx\")",
+      "Bash(cmd /c del \"E:\\\\Personal Projects\\\\New folder\\\\pay-records\\\\src\\\\features\\\\dashboard\\\\components\\\\stats-cards-new.tsx\")",
+      "Bash(npx eslint . --ext .ts,.tsx)",
+      "Bash(git commit:*)",
+      "Bash(git remote set-url:*)",
+      "Bash(git push:*)",
+      "Bash(git add:*)"
+    ]
+  }
+}
