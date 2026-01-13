@@ -13,24 +13,24 @@ export function ResetPasswordForm() {
 
   return (
     <Card className="w-full max-w-md shadow-lg border-t-4 border-t-emerald">
-      <CardHeader className="space-y-1 pb-6">
-        <div className="flex items-center justify-center mb-2">
+      <CardHeader className="space-y-3 pt-8 pb-4">
+        <div className="flex items-center justify-center mb-4">
           <Image src="/Logo2.png" alt="Sahod.io" width={180} height={50} className="h-12 w-auto" priority />
         </div>
         <CardTitle className="text-2xl font-bold text-center">Reset Password</CardTitle>
-        <CardDescription className="text-center">
+        <CardDescription className="text-center text-base">
           Enter your new password below
         </CardDescription>
       </CardHeader>
       <form action={formAction}>
-        <CardContent className="space-y-4">
+        <CardContent className="space-y-5 px-8">
           {state?.error && (
             <div className="p-3 text-sm text-destructive bg-destructive/10 rounded-lg border border-destructive/20">
               {state.error}
             </div>
           )}
-          <div className="space-y-2">
-            <Label htmlFor="password">New Password</Label>
+          <div className="space-y-2.5">
+            <Label htmlFor="password" className="text-sm font-medium">New Password</Label>
             <Input
               id="password"
               name="password"
@@ -38,11 +38,11 @@ export function ResetPasswordForm() {
               required
               autoComplete="new-password"
               minLength={6}
-              className="h-11"
+              className="h-12"
             />
           </div>
-          <div className="space-y-2">
-            <Label htmlFor="confirmPassword">Confirm Password</Label>
+          <div className="space-y-2.5">
+            <Label htmlFor="confirmPassword" className="text-sm font-medium">Confirm Password</Label>
             <Input
               id="confirmPassword"
               name="confirmPassword"
@@ -50,13 +50,13 @@ export function ResetPasswordForm() {
               required
               autoComplete="new-password"
               minLength={6}
-              className="h-11"
+              className="h-12"
             />
-            <p className="text-xs text-muted-foreground">Must be at least 6 characters</p>
+            <p className="text-xs text-muted-foreground pt-1">Must be at least 6 characters</p>
           </div>
         </CardContent>
-        <CardFooter className="pt-2">
-          <Button type="submit" className="w-full h-11 text-base font-medium" disabled={pending}>
+        <CardFooter className="px-8 pt-4 pb-8">
+          <Button type="submit" className="w-full h-12 text-base font-medium" disabled={pending}>
             {pending ? "Resetting..." : "Reset Password"}
           </Button>
         </CardFooter>
