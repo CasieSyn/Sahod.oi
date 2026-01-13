@@ -19,17 +19,17 @@ export function BudgetProgressBar({
   const overBudget = spent > allocated;
   const actualPercentage = allocated > 0 ? (spent / allocated) * 100 : 0;
 
-  // Color based on percentage: green (0-70%), yellow (71-90%), red (91%+)
+  // Color based on percentage: emerald (0-70%), gold (71-90%), destructive (91%+)
   const getColor = () => {
-    if (percentage <= 70) return "bg-green-500";
-    if (percentage <= 90) return "bg-yellow-500";
-    return "bg-red-500";
+    if (percentage <= 70) return "bg-emerald";
+    if (percentage <= 90) return "bg-chart-4";
+    return "bg-destructive";
   };
 
   const getTextColor = () => {
-    if (percentage <= 70) return "text-green-600";
-    if (percentage <= 90) return "text-yellow-600";
-    return "text-red-600";
+    if (percentage <= 70) return "text-emerald";
+    if (percentage <= 90) return "text-chart-4";
+    return "text-destructive";
   };
 
   const heightClass = {

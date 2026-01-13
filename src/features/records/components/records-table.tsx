@@ -201,7 +201,7 @@ export function RecordsTable({ records, categories }: RecordsTableProps) {
                         ) : (
                           <div className="w-6" />
                         )}
-                        <div className="flex size-8 items-center justify-center rounded-full bg-green-100 text-green-600 dark:bg-green-950 dark:text-green-400">
+                        <div className="flex size-8 items-center justify-center rounded-full bg-emerald/10 text-emerald">
                           <TrendingUp className="size-4" />
                         </div>
                       </div>
@@ -239,7 +239,7 @@ export function RecordsTable({ records, categories }: RecordsTableProps) {
                     </TableCell>
                     <TableCell>{format(new Date(income.date), "MMM d, yyyy")}</TableCell>
                     <TableCell className="text-right">
-                      <div className="font-semibold text-green-600">
+                      <div className="font-semibold text-emerald">
                         +{formatCurrency(income.amount)}
                       </div>
                       {hasLinkedItems && (
@@ -281,7 +281,7 @@ export function RecordsTable({ records, categories }: RecordsTableProps) {
                   {isExpanded && income.linkedAdditionalPay.map((additionalPay) => (
                     <TableRow
                       key={additionalPay.id}
-                      className="bg-green-50/50 dark:bg-green-950/20 border-b-0"
+                      className="bg-emerald/5 border-b-0"
                     >
                       <TableCell className="pl-10">
                         <div className="flex items-center gap-2">
@@ -295,7 +295,7 @@ export function RecordsTable({ records, categories }: RecordsTableProps) {
                           >
                             <Link2Off className="size-3 text-muted-foreground hover:text-destructive" />
                           </Button>
-                          <div className="flex size-8 items-center justify-center rounded-full bg-green-100 text-green-600 dark:bg-green-950 dark:text-green-400">
+                          <div className="flex size-8 items-center justify-center rounded-full bg-emerald/10 text-emerald">
                             <TrendingUp className="size-4" />
                           </div>
                         </div>
@@ -309,7 +309,7 @@ export function RecordsTable({ records, categories }: RecordsTableProps) {
                         ) : <span className="text-muted-foreground">-</span>}
                       </TableCell>
                       <TableCell>{format(new Date(additionalPay.date), "MMM d, yyyy")}</TableCell>
-                      <TableCell className="text-right font-semibold text-green-600">+{formatCurrency(additionalPay.amount)}</TableCell>
+                      <TableCell className="text-right font-semibold text-emerald">+{formatCurrency(additionalPay.amount)}</TableCell>
                       <TableCell>
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
@@ -341,7 +341,7 @@ export function RecordsTable({ records, categories }: RecordsTableProps) {
                           >
                             <Link2Off className="size-3 text-muted-foreground hover:text-destructive" />
                           </Button>
-                          <div className="flex size-8 items-center justify-center rounded-full bg-red-100 text-red-600 dark:bg-red-950 dark:text-red-400">
+                          <div className="flex size-8 items-center justify-center rounded-full bg-destructive/10 text-destructive">
                             <TrendingDown className="size-4" />
                           </div>
                         </div>
@@ -355,7 +355,7 @@ export function RecordsTable({ records, categories }: RecordsTableProps) {
                         ) : <span className="text-muted-foreground">-</span>}
                       </TableCell>
                       <TableCell>{format(new Date(deduction.date), "MMM d, yyyy")}</TableCell>
-                      <TableCell className="text-right font-semibold text-red-600">-{formatCurrency(deduction.amount)}</TableCell>
+                      <TableCell className="text-right font-semibold text-destructive">-{formatCurrency(deduction.amount)}</TableCell>
                       <TableCell>
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
@@ -387,7 +387,7 @@ export function RecordsTable({ records, categories }: RecordsTableProps) {
                     <TableCell>
                       <div className="flex items-center gap-2">
                         <div className="w-6" />
-                        <div className="flex size-8 items-center justify-center rounded-full bg-red-100 text-red-600 dark:bg-red-950 dark:text-red-400">
+                        <div className="flex size-8 items-center justify-center rounded-full bg-destructive/10 text-destructive">
                           <TrendingDown className="size-4" />
                         </div>
                       </div>
@@ -401,7 +401,7 @@ export function RecordsTable({ records, categories }: RecordsTableProps) {
                       ) : <span className="text-muted-foreground">-</span>}
                     </TableCell>
                     <TableCell>{format(new Date(deduction.date), "MMM d, yyyy")}</TableCell>
-                    <TableCell className="text-right font-semibold text-red-600">-{formatCurrency(deduction.amount)}</TableCell>
+                    <TableCell className="text-right font-semibold text-destructive">-{formatCurrency(deduction.amount)}</TableCell>
                     <TableCell>
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>

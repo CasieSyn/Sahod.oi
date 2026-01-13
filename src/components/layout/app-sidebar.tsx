@@ -26,6 +26,7 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarSeparator,
+  useSidebar,
 } from "@/components/ui/sidebar";
 import {
   DropdownMenu,
@@ -69,9 +70,10 @@ interface AppSidebarProps {
   user: User;
 }
 
-export function AppSidebar({ user }: AppSidebarProps) {
+function SidebarNavContent({ user }: AppSidebarProps) {
   const pathname = usePathname();
   const [mounted, setMounted] = useState(false);
+  const { setOpenMobile } = useSidebar();
 
   useEffect(() => {
     setMounted(true);
@@ -81,16 +83,25 @@ export function AppSidebar({ user }: AppSidebarProps) {
     ? user.email.slice(0, 2).toUpperCase()
     : "U";
 
+  const handleNavClick = () => {
+    setOpenMobile(false);
+  };
+
   return (
-    <Sidebar>
+    <>
       <SidebarHeader className="p-4">
-        <Link href="/dashboard" className="flex items-center">
+        <Link
+          href="/dashboard"
+          className="flex items-center gap-2 transition-opacity hover:opacity-80"
+          onClick={handleNavClick}
+        >
           <Image
             src="/Logo2.png"
             alt="Sahod.io"
             width={140}
             height={40}
-            className="h-8 w-auto"
+            className="h-9 w-auto"
+            priority
           />
         </Link>
       </SidebarHeader>
@@ -109,7 +120,7 @@ export function AppSidebar({ user }: AppSidebarProps) {
                     isActive={pathname === item.href}
                     tooltip={item.title}
                   >
-                    <Link href={item.href}>
+                    <Link href={item.href} onClick={handleNavClick}>
                       <item.icon className="size-4" />
                       <span>{item.title}</span>
                     </Link>
@@ -131,8 +142,8 @@ export function AppSidebar({ user }: AppSidebarProps) {
                     size="lg"
                     className="data-[state=open]:bg-sidebar-accent"
                   >
-                    <Avatar className="size-8">
-                      <AvatarFallback>{initials}</AvatarFallback>
+                    <Avatar className="size-8 bg-primary text-primary-foreground">
+                      <AvatarFallback className="bg-primary text-primary-foreground font-medium">{initials}</AvatarFallback>
                     </Avatar>
                     <div className="flex flex-col gap-0.5 leading-none">
                       <span className="font-medium truncate max-w-[140px]">
@@ -147,7 +158,7 @@ export function AppSidebar({ user }: AppSidebarProps) {
                   className="w-[--radix-dropdown-menu-trigger-width]"
                 >
                   <DropdownMenuItem asChild>
-                    <Link href="/settings">
+                    <Link href="/settings" onClick={handleNavClick}>
                       <Settings className="mr-2 size-4" />
                       Settings
                     </Link>
@@ -164,8 +175,8 @@ export function AppSidebar({ user }: AppSidebarProps) {
               </DropdownMenu>
             ) : (
               <SidebarMenuButton size="lg">
-                <Avatar className="size-8">
-                  <AvatarFallback>{initials}</AvatarFallback>
+                <Avatar className="size-8 bg-primary text-primary-foreground">
+                  <AvatarFallback className="bg-primary text-primary-foreground font-medium">{initials}</AvatarFallback>
                 </Avatar>
                 <div className="flex flex-col gap-0.5 leading-none">
                   <span className="font-medium truncate max-w-[140px]">
@@ -177,6 +188,14 @@ export function AppSidebar({ user }: AppSidebarProps) {
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarFooter>
+    </>
+  );
+}
+
+export function AppSidebar({ user }: AppSidebarProps) {
+  return (
+    <Sidebar>
+      <SidebarNavContent user={user} />
     </Sidebar>
   );
 }

@@ -25,9 +25,9 @@ const formatCurrency = (amount: number) => {
 };
 
 const typeColors = {
-  needs: "border-l-blue-500",
-  wants: "border-l-purple-500",
-  savings: "border-l-green-500",
+  needs: "border-l-primary",
+  wants: "border-l-chart-4",
+  savings: "border-l-emerald",
 };
 
 const typeLabels = {
