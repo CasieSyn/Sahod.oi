@@ -9,6 +9,7 @@ const CategorySchema = z.object({
   name: z.string().min(1, "Name is required").max(50),
   type: z.enum(["income", "deduction"]),
   color: z.string().regex(/^#[0-9A-Fa-f]{6}$/, "Invalid color format"),
+  default_amount: z.string().optional().transform((val) => val ? parseFloat(val) : null),
 });
 
 export async function createCategory(
@@ -30,6 +31,7 @@ export async function createCategory(
     name: formData.get("name") as string,
     type: formData.get("type") as string,
     color: formData.get("color") as string,
+    default_amount: formData.get("default_amount") as string,
   };
 
   const validatedFields = CategorySchema.safeParse(rawData);
@@ -43,6 +45,7 @@ export async function createCategory(
     name: validatedFields.data.name,
     type: validatedFields.data.type,
     color: validatedFields.data.color,
+    default_amount: validatedFields.data.default_amount,
   });
 
   if (error) {
@@ -74,6 +77,7 @@ export async function updateCategory(
     name: formData.get("name") as string,
     type: formData.get("type") as string,
     color: formData.get("color") as string,
+    default_amount: formData.get("default_amount") as string,
   };
 
   const validatedFields = CategorySchema.safeParse(rawData);
@@ -88,6 +92,7 @@ export async function updateCategory(
       name: validatedFields.data.name,
       type: validatedFields.data.type,
       color: validatedFields.data.color,
+      default_amount: validatedFields.data.default_amount,
     })
     .eq("id", id)
     .eq("user_id", user.id);

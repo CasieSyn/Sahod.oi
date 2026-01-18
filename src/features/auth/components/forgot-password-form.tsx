@@ -13,7 +13,7 @@ export function ForgotPasswordForm() {
   const [state, formAction, pending] = useActionState(forgotPassword, null);
 
   return (
-    <Card className="w-full max-w-md shadow-lg border-t-4 border-t-primary">
+    <Card className="w-full max-w-lg shadow-lg border-t-4 border-t-primary">
       <CardHeader className="space-y-3 pt-8 pb-4">
         <div className="flex items-center justify-center mb-4">
           <Image src="/Logo2.png" alt="Sahod.io" width={180} height={50} className="h-12 w-auto" priority />
@@ -45,6 +45,7 @@ export function ForgotPasswordForm() {
               required
               autoComplete="email"
               className="h-12"
+              suppressHydrationWarning
             />
           </div>
         </CardContent>

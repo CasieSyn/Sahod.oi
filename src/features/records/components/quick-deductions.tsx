@@ -4,7 +4,7 @@ import { useActionState, useState, useEffect, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { ModernCard, ModernCardContent, ModernCardHeader, ModernCardTitle } from "@/components/ui/modern-card";
 import {
   Dialog,
   DialogContent,
@@ -20,25 +20,20 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { createQuickDeduction } from "../actions/create-quick-deduction";
-import { DEDUCTION_PRESETS } from "../constants/deductions";
 import { Minus } from "lucide-react";
-import type { PayRecord } from "@/types";
+import type { PayRecord, Category } from "@/types";
 import { ADDITIONAL_PAY_TYPES } from "../constants/additional-pay";
-
-const DEDUCTION_ITEMS = [
-  { name: "SSS", amount: DEDUCTION_PRESETS.SSS, color: "#ef4444" },
-  { name: "PhilHealth", amount: DEDUCTION_PRESETS.PhilHealth, color: "#f97316" },
-  { name: "Pag-IBIG", amount: DEDUCTION_PRESETS["Pag-IBIG"], color: "#eab308" },
-  { name: "Adjustment", amount: null, color: "#6b7280" },
-] as const;
 
 interface QuickDeductionsProps {
   salaryRecords?: PayRecord[];
+  categories?: Category[];
 }
 
-export function QuickDeductions({ salaryRecords = [] }: QuickDeductionsProps) {
+export function QuickDeductions({ salaryRecords = [], categories = [] }: QuickDeductionsProps) {
+  const deductionCategories = categories.filter(c => c.type === "deduction");
+
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [selectedDeduction, setSelectedDeduction] = useState<typeof DEDUCTION_ITEMS[number] | null>(null);
+  const [selectedDeduction, setSelectedDeduction] = useState<Category | null>(null);
   const [customAmount, setCustomAmount] = useState("");
   const [description, setDescription] = useState("");
   const [selectedSalary, setSelectedSalary] = useState<string>("");
@@ -65,10 +60,10 @@ export function QuickDeductions({ salaryRecords = [] }: QuickDeductionsProps) {
     }
   }, [state]);
 
-  const openDialog = (item: typeof DEDUCTION_ITEMS[number]) => {
-    setSelectedDeduction(item);
-    if (item.amount !== null) {
-      setCustomAmount(item.amount.toString());
+  const openDialog = (category: Category) => {
+    setSelectedDeduction(category);
+    if (category.default_amount !== null && category.default_amount !== undefined) {
+      setCustomAmount(category.default_amount.toString());
     } else {
       setCustomAmount("");
     }
@@ -105,26 +100,26 @@ export function QuickDeductions({ salaryRecords = [] }: QuickDeductionsProps) {
 
   return (
     <>
-      <Card>
-        <CardHeader className="pb-3">
-          <CardTitle className="text-base font-medium">Quick Add Deductions</CardTitle>
-        </CardHeader>
-        <CardContent>
+      <ModernCard>
+        <ModernCardHeader className="pb-3">
+          <ModernCardTitle className="text-base font-medium">Quick Add Deductions</ModernCardTitle>
+        </ModernCardHeader>
+        <ModernCardContent>
           <div className="flex flex-wrap gap-2">
-            {DEDUCTION_ITEMS.map((item) => (
+            {deductionCategories.map((category) => (
               <Button
-                key={item.name}
+                key={category.id}
                 variant="outline"
                 size="sm"
                 disabled={isPending}
-                onClick={() => openDialog(item)}
+                onClick={() => openDialog(category)}
                 className="gap-1.5"
-                style={{ borderColor: item.color }}
+                style={{ borderColor: category.color }}
               >
-                <Minus className="size-3" style={{ color: item.color }} />
-                <span>{item.name}</span>
-                {item.amount !== null && (
-                  <span className="text-muted-foreground">₱{item.amount.toFixed(2)}</span>
+                <Minus className="size-3" style={{ color: category.color }} />
+                <span>{category.name}</span>
+                {category.default_amount !== null && category.default_amount !== undefined && (
+                  <span className="text-muted-foreground">₱{category.default_amount.toFixed(2)}</span>
                 )}
               </Button>
             ))}
@@ -132,17 +127,15 @@ export function QuickDeductions({ salaryRecords = [] }: QuickDeductionsProps) {
           {state?.error && (
             <p className="mt-2 text-sm text-destructive">{state.error}</p>
           )}
-        </CardContent>
-      </Card>
+        </ModernCardContent>
+      </ModernCard>
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="sm:max-w-[400px]">
           <DialogHeader>
             <DialogTitle>Add {selectedDeduction?.name}</DialogTitle>
             <DialogDescription>
-              {selectedDeduction?.name === "Adjustment"
-                ? "Enter the adjustment amount and optional description."
-                : `Add ${selectedDeduction?.name} deduction and optionally link to a salary.`}
+              Add {selectedDeduction?.name} deduction and optionally link to a salary.
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSubmit} className="space-y-4">
@@ -164,7 +157,7 @@ export function QuickDeductions({ salaryRecords = [] }: QuickDeductionsProps) {
               <Input
                 id="deduction-description"
                 type="text"
-                placeholder={selectedDeduction?.name === "Adjustment" ? "e.g., Late deduction" : `${selectedDeduction?.name} contribution`}
+                placeholder={`${selectedDeduction?.name} contribution`}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
               />

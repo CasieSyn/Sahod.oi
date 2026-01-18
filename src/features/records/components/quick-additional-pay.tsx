@@ -4,7 +4,7 @@ import { useActionState, useState, useEffect, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { ModernCard, ModernCardContent, ModernCardHeader, ModernCardTitle } from "@/components/ui/modern-card";
 import {
   Dialog,
   DialogContent,
@@ -20,17 +20,20 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { createQuickAdditionalPay } from "../actions/create-quick-additional-pay";
-import { ADDITIONAL_PAY_TYPES, ADDITIONAL_PAY_COLORS, type AdditionalPayType } from "../constants/additional-pay";
+import { ADDITIONAL_PAY_TYPES } from "../constants/additional-pay";
 import { Plus } from "lucide-react";
-import type { PayRecord } from "@/types";
+import type { PayRecord, Category } from "@/types";
 
 interface QuickAdditionalPayProps {
   salaryRecords?: PayRecord[];
+  categories?: Category[];
 }
 
-export function QuickAdditionalPay({ salaryRecords = [] }: QuickAdditionalPayProps) {
+export function QuickAdditionalPay({ salaryRecords = [], categories = [] }: QuickAdditionalPayProps) {
+  const incomeCategories = categories.filter(c => c.type === "income");
+
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [payType, setPayType] = useState<AdditionalPayType | "">("");
+  const [payType, setPayType] = useState<string>("");
   const [amount, setAmount] = useState("");
   const [description, setDescription] = useState("");
   const [selectedSalary, setSelectedSalary] = useState<string>("");
@@ -43,8 +46,10 @@ export function QuickAdditionalPay({ salaryRecords = [] }: QuickAdditionalPayPro
   const basicSalaryRecords = salaryRecords.filter(
     (record) =>
       record.type === "income" &&
-      !ADDITIONAL_PAY_TYPES.includes(record.category?.name as AdditionalPayType)
+      !ADDITIONAL_PAY_TYPES.includes(record.category?.name as typeof ADDITIONAL_PAY_TYPES[number])
   );
+
+  const selectedCategory = incomeCategories.find(c => c.id === payType);
 
   useEffect(() => {
     if (state?.success) {
@@ -55,6 +60,14 @@ export function QuickAdditionalPay({ salaryRecords = [] }: QuickAdditionalPayPro
       setSelectedSalary("");
     }
   }, [state]);
+
+  useEffect(() => {
+    if (selectedCategory?.default_amount !== null && selectedCategory?.default_amount !== undefined) {
+      setAmount(selectedCategory.default_amount.toString());
+    } else {
+      setAmount("");
+    }
+  }, [selectedCategory]);
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -84,11 +97,11 @@ export function QuickAdditionalPay({ salaryRecords = [] }: QuickAdditionalPayPro
 
   return (
     <>
-      <Card>
-        <CardHeader className="pb-3">
-          <CardTitle className="text-base font-medium">Quick Add Additional Pay</CardTitle>
-        </CardHeader>
-        <CardContent>
+      <ModernCard>
+        <ModernCardHeader className="pb-3">
+          <ModernCardTitle className="text-base font-medium">Quick Add Additional Pay</ModernCardTitle>
+        </ModernCardHeader>
+        <ModernCardContent>
           <Button
             variant="outline"
             size="sm"
@@ -101,8 +114,8 @@ export function QuickAdditionalPay({ salaryRecords = [] }: QuickAdditionalPayPro
           {state?.error && (
             <p className="mt-2 text-sm text-destructive">{state.error}</p>
           )}
-        </CardContent>
-      </Card>
+        </ModernCardContent>
+      </ModernCard>
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="sm:max-w-[400px]">
@@ -115,19 +128,19 @@ export function QuickAdditionalPay({ salaryRecords = [] }: QuickAdditionalPayPro
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="pay-type">Type</Label>
-              <Select value={payType} onValueChange={(value) => setPayType(value as AdditionalPayType)}>
+              <Select value={payType} onValueChange={setPayType}>
                 <SelectTrigger id="pay-type">
                   <SelectValue placeholder="Select type" />
                 </SelectTrigger>
                 <SelectContent>
-                  {ADDITIONAL_PAY_TYPES.map((type) => (
-                    <SelectItem key={type} value={type}>
+                  {incomeCategories.map((category) => (
+                    <SelectItem key={category.id} value={category.id}>
                       <div className="flex items-center gap-2">
                         <div
                           className="size-2 rounded-full"
-                          style={{ backgroundColor: ADDITIONAL_PAY_COLORS[type] }}
+                          style={{ backgroundColor: category.color }}
                         />
-                        {type}
+                        {category.name}
                       </div>
                     </SelectItem>
                   ))}

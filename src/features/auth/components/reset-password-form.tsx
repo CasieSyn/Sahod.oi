@@ -12,7 +12,7 @@ export function ResetPasswordForm() {
   const [state, formAction, pending] = useActionState(resetPassword, null);
 
   return (
-    <Card className="w-full max-w-md shadow-lg border-t-4 border-t-emerald">
+    <Card className="w-full max-w-lg shadow-lg border-t-4 border-t-emerald">
       <CardHeader className="space-y-3 pt-8 pb-4">
         <div className="flex items-center justify-center mb-4">
           <Image src="/Logo2.png" alt="Sahod.io" width={180} height={50} className="h-12 w-auto" priority />
@@ -39,6 +39,7 @@ export function ResetPasswordForm() {
               autoComplete="new-password"
               minLength={6}
               className="h-12"
+              suppressHydrationWarning
             />
           </div>
           <div className="space-y-2.5">
@@ -51,6 +52,7 @@ export function ResetPasswordForm() {
               autoComplete="new-password"
               minLength={6}
               className="h-12"
+              suppressHydrationWarning
             />
             <p className="text-xs text-muted-foreground pt-1">Must be at least 6 characters</p>
           </div>

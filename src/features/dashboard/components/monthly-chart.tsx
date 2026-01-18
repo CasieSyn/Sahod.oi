@@ -6,14 +6,16 @@ import {
   CartesianGrid,
   XAxis,
   YAxis,
+  Line,
+  Legend,
 } from "recharts";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+  ModernCard,
+  ModernCardContent,
+  ModernCardDescription,
+  ModernCardHeader,
+  ModernCardTitle,
+} from "@/components/ui/modern-card";
 import {
   ChartConfig,
   ChartContainer,
@@ -31,6 +33,10 @@ const chartConfig = {
     label: "Deductions",
     color: "var(--chart-5)",
   },
+  net: {
+    label: "Net Pay",
+    color: "var(--chart-2)",
+  },
 } satisfies ChartConfig;
 
 interface MonthlyChartProps {
@@ -39,12 +45,12 @@ interface MonthlyChartProps {
 
 export function MonthlyChart({ data }: MonthlyChartProps) {
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Monthly Trends</CardTitle>
-        <CardDescription>Income vs Deductions over the past 6 months</CardDescription>
-      </CardHeader>
-      <CardContent>
+    <ModernCard>
+      <ModernCardHeader>
+        <ModernCardTitle>Monthly Trends</ModernCardTitle>
+        <ModernCardDescription>Track your income, deductions, and net pay over time</ModernCardDescription>
+      </ModernCardHeader>
+      <ModernCardContent>
         <ChartContainer config={chartConfig} className="h-[300px] w-full">
           <AreaChart data={data} margin={{ left: 12, right: 12 }}>
             <CartesianGrid strokeDasharray="3 3" vertical={false} />
@@ -58,11 +64,19 @@ export function MonthlyChart({ data }: MonthlyChartProps) {
               tickLine={false}
               axisLine={false}
               tickMargin={8}
-              tickFormatter={(value) => `₱${value}`}
+              tickFormatter={(value) => {
+                if (value >= 1000) {
+                  return `₱${(value / 1000).toFixed(0)}k`;
+                }
+                return `₱${value}`;
+              }}
             />
             <ChartTooltip
               cursor={false}
-              content={<ChartTooltipContent indicator="dot" />}
+              content={<ChartTooltipContent
+                indicator="dot"
+                formatter={(value) => `₱${Number(value).toLocaleString('en-PH')}`}
+              />}
             />
             <Area
               type="monotone"
@@ -80,9 +94,23 @@ export function MonthlyChart({ data }: MonthlyChartProps) {
               fillOpacity={0.3}
               strokeWidth={2}
             />
+            <Line
+              type="monotone"
+              dataKey="net"
+              stroke="var(--color-net)"
+              strokeWidth={3}
+              dot={{ fill: "var(--color-net)", r: 4 }}
+              activeDot={{ r: 6 }}
+            />
+            <Legend
+              verticalAlign="top"
+              height={36}
+              iconType="line"
+              formatter={(value) => <span className="text-sm text-muted-foreground">{value}</span>}
+            />
           </AreaChart>
         </ChartContainer>
-      </CardContent>
-    </Card>
+      </ModernCardContent>
+    </ModernCard>
   );
 }

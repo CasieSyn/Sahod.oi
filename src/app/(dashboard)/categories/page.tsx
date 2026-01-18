@@ -33,9 +33,9 @@ export default async function CategoriesPage() {
   }
 
   return (
-    <>
+    <div className="flex-1 bg-gradient-to-br from-emerald-light/20 via-background to-navy-light/20">
       <Header title="Categories" />
-      <div className="flex-1 space-y-6 p-6">
+      <div className="flex-1 space-y-6 p-6 lg:p-10">
         <div>
           <h2 className="text-lg font-semibold">Manage Categories</h2>
           <p className="text-sm text-muted-foreground">
@@ -45,6 +45,6 @@ export default async function CategoriesPage() {
 
         <CategoriesManager categories={data.categories} />
       </div>
-    </>
+    </div>
   );
 }

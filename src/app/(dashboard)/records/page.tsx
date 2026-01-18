@@ -44,9 +44,9 @@ export default async function RecordsPage() {
   }
 
   return (
-    <>
+    <div className="flex-1 bg-gradient-to-br from-emerald-light/20 via-background to-navy-light/20">
       <Header title="Records" />
-      <div className="flex-1 space-y-6 p-6">
+      <div className="flex-1 space-y-6 p-6 lg:p-10">
         <div className="flex items-center justify-between">
           <div>
             <h2 className="text-lg font-semibold">Pay Records</h2>
@@ -64,12 +64,12 @@ export default async function RecordsPage() {
         </div>
 
         <div className="grid gap-4 md:grid-cols-2">
-          <QuickDeductions salaryRecords={data.records} />
-          <QuickAdditionalPay salaryRecords={data.records} />
+          <QuickDeductions salaryRecords={data.records} categories={data.categories} />
+          <QuickAdditionalPay salaryRecords={data.records} categories={data.categories} />
         </div>
 
         <RecordsTable records={data.records} categories={data.categories} />
       </div>
-    </>
+    </div>
   );
 }

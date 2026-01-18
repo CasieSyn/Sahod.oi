@@ -2,12 +2,12 @@
 
 import { Pie, PieChart, Cell } from "recharts";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+  ModernCard,
+  ModernCardContent,
+  ModernCardDescription,
+  ModernCardHeader,
+  ModernCardTitle,
+} from "@/components/ui/modern-card";
 import {
   ChartConfig,
   ChartContainer,
@@ -39,30 +39,33 @@ export function CategoryBreakdownChart({ data, type }: CategoryBreakdownChartPro
 
   if (filteredData.length === 0) {
     return (
-      <Card>
-        <CardHeader>
-          <CardTitle>{title}</CardTitle>
-          <CardDescription>{description}</CardDescription>
-        </CardHeader>
-        <CardContent className="flex h-[200px] items-center justify-center">
+      <ModernCard>
+        <ModernCardHeader>
+          <ModernCardTitle>{title}</ModernCardTitle>
+          <ModernCardDescription>{description}</ModernCardDescription>
+        </ModernCardHeader>
+        <ModernCardContent className="flex h-[200px] items-center justify-center">
           <p className="text-muted-foreground">No data available</p>
-        </CardContent>
-      </Card>
+        </ModernCardContent>
+      </ModernCard>
     );
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{title}</CardTitle>
-        <CardDescription>{description}</CardDescription>
-      </CardHeader>
-      <CardContent>
+    <ModernCard>
+      <ModernCardHeader>
+        <ModernCardTitle>{title}</ModernCardTitle>
+        <ModernCardDescription>{description}</ModernCardDescription>
+      </ModernCardHeader>
+      <ModernCardContent>
         <ChartContainer config={chartConfig} className="mx-auto aspect-square h-[200px]">
           <PieChart>
             <ChartTooltip
               cursor={false}
-              content={<ChartTooltipContent hideLabel />}
+              content={<ChartTooltipContent
+                hideLabel
+                formatter={(value) => `₱${Number(value).toLocaleString('en-PH')}`}
+              />}
             />
             <Pie
               data={filteredData}
@@ -78,18 +81,30 @@ export function CategoryBreakdownChart({ data, type }: CategoryBreakdownChartPro
             </Pie>
           </PieChart>
         </ChartContainer>
-        <div className="mt-4 flex flex-wrap justify-center gap-4">
-          {filteredData.map((item) => (
-            <div key={item.name} className="flex items-center gap-2">
-              <div
-                className="size-3 rounded-full"
-                style={{ backgroundColor: item.color }}
-              />
-              <span className="text-sm text-muted-foreground">{item.name}</span>
-            </div>
-          ))}
+        <div className="mt-4 space-y-2">
+          {filteredData.map((item) => {
+            const total = filteredData.reduce((sum, d) => sum + d.value, 0);
+            const percentage = total > 0 ? ((item.value / total) * 100).toFixed(1) : "0";
+            return (
+              <div key={item.name} className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2 flex-1 min-w-0">
+                  <div
+                    className="size-3 rounded-full flex-shrink-0"
+                    style={{ backgroundColor: item.color }}
+                  />
+                  <span className="text-sm text-muted-foreground truncate">{item.name}</span>
+                </div>
+                <div className="flex items-center gap-2 flex-shrink-0">
+                  <span className="text-sm font-medium">{percentage}%</span>
+                  <span className="text-xs text-muted-foreground">
+                    ₱{item.value.toLocaleString('en-PH')}
+                  </span>
+                </div>
+              </div>
+            );
+          })}
         </div>
-      </CardContent>
-    </Card>
+      </ModernCardContent>
+    </ModernCard>
   );
 }

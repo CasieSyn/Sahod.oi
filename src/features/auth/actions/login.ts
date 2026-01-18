@@ -3,24 +3,37 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { loginSchema, validateFormData } from "@/lib/validations";
 
 export async function login(
-  prevState: { error: string } | null,
+  prevState: { error?: string; fieldErrors?: Record<string, string> } | null,
   formData: FormData
 ) {
-  const supabase = await createClient();
+  try {
+    // Validate input
+    const validation = validateFormData(loginSchema, formData);
+    if (!validation.success) {
+      return { fieldErrors: validation.errors };
+    }
 
-  const data = {
-    email: formData.get("email") as string,
-    password: formData.get("password") as string,
-  };
+    const supabase = await createClient();
+    const { error } = await supabase.auth.signInWithPassword(validation.data);
 
-  const { error } = await supabase.auth.signInWithPassword(data);
+    if (error) {
+      // Map common Supabase errors to user-friendly messages
+      if (error.message.includes("Invalid login credentials")) {
+        return { error: "Invalid email or password. Please try again." };
+      }
+      if (error.message.includes("Email not confirmed")) {
+        return { error: "Please verify your email address before logging in." };
+      }
+      return { error: error.message };
+    }
 
-  if (error) {
-    return { error: error.message };
+    revalidatePath("/", "layout");
+    redirect("/dashboard");
+  } catch (error) {
+    // redirect() throws a NEXT_REDIRECT error which is expected behavior
+    throw error;
   }
-
-  revalidatePath("/", "layout");
-  redirect("/dashboard");
 }

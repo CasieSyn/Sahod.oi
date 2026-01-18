@@ -6,6 +6,9 @@ import { DateFilter } from "@/features/dashboard/components/date-filter";
 import { MonthlyChart } from "@/features/dashboard/components/monthly-chart";
 import { CategoryBreakdownChart } from "@/features/dashboard/components/category-breakdown";
 import { RecentRecords } from "@/features/dashboard/components/recent-records";
+import { SavingsRateCard } from "@/features/dashboard/components/savings-rate-card";
+import { GovernmentContributions } from "@/features/dashboard/components/government-contributions";
+import { ThirteenthMonthCard } from "@/features/dashboard/components/thirteenth-month-card";
 import { ADDITIONAL_PAY_TYPES } from "@/features/records/constants/additional-pay";
 import type { DashboardStats, MonthlyData, CategoryBreakdown, PayRecord } from "@/types";
 
@@ -107,6 +110,61 @@ async function getDashboardData(searchParams: SearchParams) {
   const totalEntitlements = basicSalary + additionalPay;
   const netPay = totalEntitlements - totalDeductions;
 
+  // Calculate previous period stats for comparison
+  let prevBasicSalary = 0;
+  let prevAdditionalPay = 0;
+  let prevTotalDeductions = 0;
+
+  // Get previous period date range
+  let prevStartDate: Date | null = null;
+  let prevEndDate: Date | null = null;
+
+  if (filterType === "month" && startDate && endDate) {
+    const monthAgo = new Date(startDate);
+    monthAgo.setMonth(monthAgo.getMonth() - 1);
+    prevStartDate = startOfMonth(monthAgo);
+    prevEndDate = endOfMonth(monthAgo);
+  }
+
+  // Fetch previous period data
+  if (prevStartDate && prevEndDate) {
+    const prevQuery = supabase
+      .from("pay_records")
+      .select("*, category:categories(*)")
+      .eq("user_id", user.id)
+      .gte("date", format(prevStartDate, "yyyy-MM-dd"))
+      .lte("date", format(prevEndDate, "yyyy-MM-dd"));
+
+    const { data: prevRecords } = await prevQuery;
+
+    prevRecords?.forEach((record) => {
+      const category = record.category as { name?: string } | null;
+      const categoryName = category?.name || "";
+
+      if (record.type === "income") {
+        const isAdditionalPay = ADDITIONAL_PAY_TYPES.some(
+          (type) => type.toLowerCase() === categoryName.toLowerCase()
+        );
+        if (isAdditionalPay) {
+          prevAdditionalPay += Number(record.amount);
+        } else {
+          prevBasicSalary += Number(record.amount);
+        }
+      } else if (record.type === "deduction") {
+        prevTotalDeductions += Number(record.amount);
+      }
+    });
+  }
+
+  const prevTotalEntitlements = prevBasicSalary + prevAdditionalPay;
+  const prevNetPay = prevTotalEntitlements - prevTotalDeductions;
+
+  // Calculate percentage changes
+  const calculateTrend = (current: number, previous: number) => {
+    if (previous === 0) return 0;
+    return ((current - previous) / previous) * 100;
+  };
+
   const stats: DashboardStats = {
     basicSalary,
     additionalPay,
@@ -114,6 +172,13 @@ async function getDashboardData(searchParams: SearchParams) {
     totalDeductions,
     netPay,
     recordCount: periodRecords?.length || 0,
+    trends: prevStartDate ? {
+      basicSalary: calculateTrend(basicSalary, prevBasicSalary),
+      additionalPay: calculateTrend(additionalPay, prevAdditionalPay),
+      totalEntitlements: calculateTrend(totalEntitlements, prevTotalEntitlements),
+      totalDeductions: calculateTrend(totalDeductions, prevTotalDeductions),
+      netPay: calculateTrend(netPay, prevNetPay),
+    } : undefined,
   };
 
   // Get monthly data for chart based on filter type
@@ -221,11 +286,43 @@ async function getDashboardData(searchParams: SearchParams) {
     .order("date", { ascending: false })
     .limit(10);
 
+  // Calculate YTD basic salary for 13th month pay
+  const yearStart = startOfYear(new Date());
+  const yearEnd = endOfYear(new Date());
+  const { data: ytdRecords } = await supabase
+    .from("pay_records")
+    .select("*, category:categories(*)")
+    .eq("user_id", user.id)
+    .eq("type", "income")
+    .gte("date", format(yearStart, "yyyy-MM-dd"))
+    .lte("date", format(yearEnd, "yyyy-MM-dd"));
+
+  let totalBasicSalaryYTD = 0;
+  const monthsWithSalary = new Set<string>();
+
+  ytdRecords?.forEach((record) => {
+    const category = record.category as { name?: string } | null;
+    const categoryName = category?.name || "";
+    const isAdditionalPay = ADDITIONAL_PAY_TYPES.some(
+      (type) => type.toLowerCase() === categoryName.toLowerCase()
+    );
+
+    if (!isAdditionalPay) {
+      totalBasicSalaryYTD += Number(record.amount);
+      const monthKey = format(new Date(record.date), "yyyy-MM");
+      monthsWithSalary.add(monthKey);
+    }
+  });
+
   return {
     stats,
     monthlyData,
     categoryBreakdown,
     recentRecords: (recentRecords || []) as PayRecord[],
+    ytdData: {
+      totalBasicSalaryYTD,
+      monthsWorked: monthsWithSalary.size,
+    },
   };
 }
 
@@ -242,23 +339,34 @@ export default async function DashboardPage({
   }
 
   return (
-    <>
+    <div className="flex-1 bg-gradient-to-br from-emerald-light/20 via-background to-navy-light/20">
       <Header title="Dashboard" />
-      <div className="flex-1 space-y-6 p-6">
+      <div className="flex-1 space-y-4 p-4 sm:p-6 lg:p-10">
         <DateFilter />
 
         <StatsCards stats={data.stats} />
 
-        <div className="grid gap-6 lg:grid-cols-2">
-          <MonthlyChart data={data.monthlyData} />
-          <div className="grid gap-6">
-            <CategoryBreakdownChart data={data.categoryBreakdown} type="income" />
-            <CategoryBreakdownChart data={data.categoryBreakdown} type="deduction" />
+        <div className="grid gap-4 lg:gap-6 lg:grid-cols-3">
+          <div className="lg:col-span-2">
+            <MonthlyChart data={data.monthlyData} />
           </div>
+          <div className="space-y-4">
+            <SavingsRateCard stats={data.stats} />
+            <ThirteenthMonthCard
+              totalBasicSalaryYTD={data.ytdData.totalBasicSalaryYTD}
+              monthsWorked={data.ytdData.monthsWorked}
+            />
+          </div>
+        </div>
+
+        <div className="grid gap-4 lg:gap-6 lg:grid-cols-3">
+          <CategoryBreakdownChart data={data.categoryBreakdown} type="income" />
+          <CategoryBreakdownChart data={data.categoryBreakdown} type="deduction" />
+          <GovernmentContributions stats={data.stats} />
         </div>
 
         <RecentRecords records={data.recentRecords} />
       </div>
-    </>
+    </div>
   );
 }

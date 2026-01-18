@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { ChevronDown, ChevronUp, Plus, Pencil } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { ModernCard, ModernCardContent, ModernCardHeader, ModernCardTitle } from "@/components/ui/modern-card";
 import { Button } from "@/components/ui/button";
 import { BudgetProgressBar } from "./budget-progress-bar";
 import { BudgetCategoryForm } from "./budget-category-form";
@@ -49,12 +49,12 @@ export function BudgetCategoryCard({
   const [editingCategory, setEditingCategory] = useState<BudgetCategory | null>(null);
 
   return (
-    <Card className={`border-l-4 ${typeColors[type]}`}>
-      <CardHeader className="pb-2">
+    <ModernCard className={`border-l-4 ${typeColors[type]}`}>
+      <ModernCardHeader className="pb-2">
         <div className="flex items-center justify-between">
-          <CardTitle className="text-lg font-semibold">
+          <ModernCardTitle className="text-lg font-semibold">
             {typeLabels[type]} ({percentage}%)
-          </CardTitle>
+          </ModernCardTitle>
           <Button
             variant="ghost"
             size="sm"
@@ -73,10 +73,10 @@ export function BudgetCategoryCard({
           <span>Spent: {formatCurrency(allocation.spent)}</span>
           <span>Left: {formatCurrency(allocation.remaining)}</span>
         </div>
-      </CardHeader>
+      </ModernCardHeader>
 
       {isExpanded && (
-        <CardContent className="pt-2">
+        <ModernCardContent className="pt-2">
           <div className="space-y-3">
             {subCategories.length > 0 && (
               <div className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
@@ -159,8 +159,8 @@ export function BudgetCategoryCard({
               onClose={() => setEditingCategory(null)}
             />
           )}
-        </CardContent>
+        </ModernCardContent>
       )}
-    </Card>
+    </ModernCard>
   );
 }

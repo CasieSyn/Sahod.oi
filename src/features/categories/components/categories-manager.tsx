@@ -6,12 +6,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+  ModernCard,
+  ModernCardContent,
+  ModernCardDescription,
+  ModernCardHeader,
+  ModernCardTitle,
+} from "@/components/ui/modern-card";
 import {
   Dialog,
   DialogContent,
@@ -93,14 +93,14 @@ export function CategoriesManager({ categories }: CategoriesManagerProps) {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-green-600">Income Categories</CardTitle>
-            <CardDescription>
+        <ModernCard>
+          <ModernCardHeader>
+            <ModernCardTitle className="text-green-600">Income Categories</ModernCardTitle>
+            <ModernCardDescription>
               Categories for tracking income sources
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
+            </ModernCardDescription>
+          </ModernCardHeader>
+          <ModernCardContent>
             {incomeCategories.length === 0 ? (
               <p className="text-sm text-muted-foreground">
                 No income categories yet
@@ -117,17 +117,17 @@ export function CategoriesManager({ categories }: CategoriesManagerProps) {
                 ))}
               </div>
             )}
-          </CardContent>
-        </Card>
+          </ModernCardContent>
+        </ModernCard>
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-red-600">Deduction Categories</CardTitle>
-            <CardDescription>
+        <ModernCard>
+          <ModernCardHeader>
+            <ModernCardTitle className="text-red-600">Deduction Categories</ModernCardTitle>
+            <ModernCardDescription>
               Categories for tracking deductions
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
+            </ModernCardDescription>
+          </ModernCardHeader>
+          <ModernCardContent>
             {deductionCategories.length === 0 ? (
               <p className="text-sm text-muted-foreground">
                 No deduction categories yet
@@ -144,8 +144,8 @@ export function CategoriesManager({ categories }: CategoriesManagerProps) {
                 ))}
               </div>
             )}
-          </CardContent>
-        </Card>
+          </ModernCardContent>
+        </ModernCard>
       </div>
 
       {/* Edit Dialog */}
@@ -315,6 +315,22 @@ function CategoryDialog({
               />
             ))}
           </div>
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="default_amount">Default Amount (Optional)</Label>
+          <Input
+            id="default_amount"
+            name="default_amount"
+            type="number"
+            step="0.01"
+            min="0"
+            placeholder="0.00"
+            defaultValue={category?.default_amount !== null && category?.default_amount !== undefined ? category.default_amount : ""}
+          />
+          <p className="text-xs text-muted-foreground">
+            Pre-fill this amount when creating records with this category
+          </p>
         </div>
 
         <DialogFooter>

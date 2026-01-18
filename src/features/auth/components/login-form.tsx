@@ -12,8 +12,11 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 export function LoginForm() {
   const [state, formAction, pending] = useActionState(login, null);
 
+  const emailError = state?.fieldErrors?.email;
+  const passwordError = state?.fieldErrors?.password;
+
   return (
-    <Card className="w-full max-w-md shadow-lg border-t-4 border-t-primary">
+    <Card className="w-full max-w-lg shadow-lg border-t-4 border-t-primary">
       <CardHeader className="space-y-3 pt-8 pb-4">
         <div className="flex items-center justify-center mb-4">
           <Image src="/Logo2.png" alt="Sahod.io" width={180} height={50} className="h-12 w-auto" priority />
@@ -37,10 +40,14 @@ export function LoginForm() {
               name="email"
               type="email"
               placeholder="you@example.com"
-              required
               autoComplete="email"
-              className="h-12"
+              className={`h-12 ${emailError ? "border-destructive focus-visible:ring-destructive" : ""}`}
+              aria-invalid={!!emailError}
+              suppressHydrationWarning
             />
+            {emailError && (
+              <p className="text-sm text-destructive">{emailError}</p>
+            )}
           </div>
           <div className="space-y-2.5">
             <div className="flex items-center justify-between">
@@ -53,10 +60,14 @@ export function LoginForm() {
               id="password"
               name="password"
               type="password"
-              required
               autoComplete="current-password"
-              className="h-12"
+              className={`h-12 ${passwordError ? "border-destructive focus-visible:ring-destructive" : ""}`}
+              aria-invalid={!!passwordError}
+              suppressHydrationWarning
             />
+            {passwordError && (
+              <p className="text-sm text-destructive">{passwordError}</p>
+            )}
           </div>
         </CardContent>
         <CardFooter className="flex flex-col space-y-5 px-8 pt-4 pb-8">

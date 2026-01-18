@@ -1,7 +1,7 @@
 import { startOfMonth, endOfMonth, startOfYear, endOfYear, format } from "date-fns";
 import { createClient } from "@/lib/supabase/server";
 import { Header } from "@/components/layout/header";
-import { Card, CardContent } from "@/components/ui/card";
+import { ModernCard, ModernCardContent } from "@/components/ui/modern-card";
 import { BudgetOverview } from "@/features/budget/components/budget-overview";
 import { BudgetSettings } from "@/features/budget/components/budget-settings";
 import { DateFilter } from "@/features/dashboard/components/date-filter";
@@ -263,18 +263,18 @@ export default async function BudgetPage({
   }
 
   return (
-    <>
+    <div className="flex-1 bg-gradient-to-br from-emerald-light/20 via-background to-navy-light/20">
       <Header title="Budget" />
-      <div className="flex-1 space-y-6 p-6">
+      <div className="flex-1 space-y-6 p-6 lg:p-10">
         {/* Header with settings and filter */}
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <Card className="flex-1">
-            <CardContent className="py-4">
+          <ModernCard className="flex-1">
+            <ModernCardContent className="py-4">
               <div className="text-sm text-muted-foreground">Net Pay</div>
               <div className="text-2xl font-bold">{formatCurrency(data.stats.netPay)}</div>
               <div className="text-xs text-muted-foreground">{data.periodLabel}</div>
-            </CardContent>
-          </Card>
+            </ModernCardContent>
+          </ModernCard>
           <div className="flex items-center gap-2">
             <BudgetSettings budget={data.budget} />
           </div>
@@ -291,6 +291,6 @@ export default async function BudgetPage({
           subCategorySpending={data.subCategorySpending}
         />
       </div>
-    </>
+    </div>
   );
 }

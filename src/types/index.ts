@@ -13,6 +13,7 @@ export interface Category {
   name: string;
   type: "income" | "deduction";
   color: string;
+  default_amount: number | null;
   created_at: string;
 }
 
@@ -71,6 +72,13 @@ export interface DashboardStats {
   totalDeductions: number;
   netPay: number;
   recordCount: number;
+  trends?: {
+    basicSalary: number;
+    additionalPay: number;
+    totalEntitlements: number;
+    totalDeductions: number;
+    netPay: number;
+  };
 }
 
 export interface MonthlyData {
@@ -134,4 +142,75 @@ export interface BudgetStats {
   needs: BudgetAllocation;
   wants: BudgetAllocation;
   savings: BudgetAllocation;
+}
+
+// Reminder types
+export interface Reminder {
+  id: string;
+  user_id: string;
+  title: string;
+  description: string | null;
+  reminder_date: string;
+  reminder_type: "salary" | "tax" | "contribution" | "bill" | "custom";
+  status: "pending" | "completed" | "dismissed";
+  notification_sent: boolean;
+  is_recurring: boolean;
+  recurrence_pattern: "none" | "weekly" | "monthly" | "yearly" | null;
+  recurrence_end_date: string | null;
+  parent_reminder_id: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ReminderFormData {
+  title: string;
+  description: string;
+  reminder_date: string;
+  reminder_type: "salary" | "tax" | "contribution" | "bill" | "custom";
+  is_recurring: boolean;
+  recurrence_pattern: "none" | "weekly" | "monthly" | "yearly";
+  recurrence_end_date: string;
+}
+
+// Investment types
+export interface Investment {
+  id: string;
+  user_id: string;
+  parent_investment_id: string | null;
+  name: string;
+  investment_type: "stocks" | "crypto" | "real_estate" | "bonds" | "mutual_funds" | "business" | "other";
+  amount: number;
+  current_value: number | null;
+  transaction_type: "buy" | "sell" | "dividend" | "interest";
+  transaction_date: string;
+  start_date: string | null; // Date started investing (for parent investments)
+  notes: string | null;
+  created_at: string;
+  updated_at: string;
+  // Joined data
+  children?: Investment[];
+}
+
+export interface InvestmentFormData {
+  parent_investment_id?: string;
+  name: string;
+  investment_type: "stocks" | "crypto" | "real_estate" | "bonds" | "mutual_funds" | "business" | "other";
+  amount: number;
+  current_value: number;
+  transaction_type: "buy" | "sell" | "dividend" | "interest";
+  transaction_date: string;
+  notes: string;
+}
+
+export interface InvestmentStats {
+  totalInvested: number;
+  currentValue: number;
+  totalReturns: number;
+  returnPercentage: number;
+  byType: {
+    type: string;
+    invested: number;
+    currentValue: number;
+    count: number;
+  }[];
 }

@@ -118,13 +118,13 @@
   --emerald: oklch(0.72 0.17 155);
   --emerald-light: oklch(0.25 0.04 155);
 
-  /* Base */
-  --background: oklch(0.14 0.02 265);
-  --foreground: oklch(0.95 0.01 265);
+  /* Base - True off-black for reduced eye strain */
+  --background: oklch(0.12 0.015 265);
+  --foreground: oklch(0.94 0.008 265);
 
-  /* Cards & Popovers */
-  --card: oklch(0.18 0.02 265);
-  --card-foreground: oklch(0.95 0.01 265);
+  /* Cards & Popovers - Slightly elevated */
+  --card: oklch(0.16 0.018 265);
+  --card-foreground: oklch(0.94 0.008 265);
   --popover: oklch(0.18 0.02 265);
   --popover-foreground: oklch(0.95 0.01 265);
 
@@ -152,12 +152,12 @@
   --input: oklch(0.25 0.02 265);
   --ring: oklch(0.55 0.08 265);
 
-  /* Chart Colors - Dark Mode */
-  --chart-1: oklch(0.72 0.17 155);  /* Emerald */
-  --chart-2: oklch(0.55 0.08 265);  /* Navy */
-  --chart-3: oklch(0.65 0.15 200);  /* Teal */
-  --chart-4: oklch(0.75 0.12 85);   /* Gold */
-  --chart-5: oklch(0.65 0.20 25);   /* Coral */
+  /* Chart Colors - Dark Mode (Slightly desaturated for comfort) */
+  --chart-1: oklch(0.70 0.15 155);  /* Emerald - softer */
+  --chart-2: oklch(0.58 0.10 265);  /* Navy - brighter */
+  --chart-3: oklch(0.68 0.13 200);  /* Teal - softer */
+  --chart-4: oklch(0.78 0.10 85);   /* Gold - softer */
+  --chart-5: oklch(0.68 0.18 25);   /* Coral - softer */
 
   /* Sidebar - Dark Navy */
   --sidebar: oklch(0.16 0.02 265);

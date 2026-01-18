@@ -11,6 +11,8 @@ import {
   Settings,
   LogOut,
   PiggyBank,
+  Bell,
+  TrendingUp,
 } from "lucide-react";
 import { User } from "@supabase/supabase-js";
 
@@ -50,6 +52,11 @@ const navItems = [
     icon: Receipt,
   },
   {
+    title: "Investments",
+    href: "/investments",
+    icon: TrendingUp,
+  },
+  {
     title: "Budget",
     href: "/budget",
     icon: PiggyBank,
@@ -58,6 +65,11 @@ const navItems = [
     title: "Categories",
     href: "/categories",
     icon: Tags,
+  },
+  {
+    title: "Reminders",
+    href: "/reminders",
+    icon: Bell,
   },
   {
     title: "Settings",
