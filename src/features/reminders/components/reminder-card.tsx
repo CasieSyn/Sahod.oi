@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
-import { Bell, Calendar, Check, X, Trash2, Edit, Clock, Repeat, RotateCcw } from "lucide-react";
+import { Bell, Calendar, Check, X, Trash2, Edit, Clock, Repeat, RotateCcw, TrendingUp, AlertCircle } from "lucide-react";
 import { ModernCard, ModernCardContent } from "@/components/ui/modern-card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -14,29 +14,35 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import type { Reminder } from "@/types";
+import type { Reminder, Investment } from "@/types";
 import { updateReminderStatus, deleteReminder } from "../actions/manage-reminders";
 import { formatDistanceToNow, isPast, format } from "date-fns";
 import { generateRecurrenceDescription } from "../utils/recurrence";
 
+type LinkedInvestment = Pick<Investment, "id" | "name" | "investment_type" | "amount">;
+
 interface ReminderCardProps {
   reminder: Reminder;
+  linkedInvestment?: LinkedInvestment;
   onEdit?: (reminder: Reminder) => void;
+  onViewInvestment?: (investmentId: string) => void;
 }
 
-const reminderTypeColors = {
+const reminderTypeColors: Record<string, string> = {
   salary: "bg-emerald/10 text-emerald border-emerald/20",
   tax: "bg-amber-500/10 text-amber-500 border-amber-500/20",
   contribution: "bg-blue-500/10 text-blue-500 border-blue-500/20",
   bill: "bg-red-500/10 text-red-500 border-red-500/20",
+  investment: "bg-cyan-500/10 text-cyan-500 border-cyan-500/20",
   custom: "bg-purple-500/10 text-purple-500 border-purple-500/20",
 };
 
-const reminderTypeLabels = {
+const reminderTypeLabels: Record<string, string> = {
   salary: "Salary",
   tax: "Tax",
   contribution: "Contribution",
   bill: "Bill",
+  investment: "Investment",
   custom: "Custom",
 };
 
@@ -45,11 +51,14 @@ type ConfirmAction = {
   status?: "pending" | "completed" | "dismissed";
 };
 
-export function ReminderCard({ reminder, onEdit }: ReminderCardProps) {
+export function ReminderCard({ reminder, linkedInvestment, onEdit, onViewInvestment }: ReminderCardProps) {
   const [loading, setLoading] = useState(false);
   const [confirmDialog, setConfirmDialog] = useState<ConfirmAction | null>(null);
   const reminderDate = new Date(reminder.reminder_date);
   const isOverdue = isPast(reminderDate) && reminder.status === "pending";
+
+  // Check if investment was deleted (has investment_id but no linked data)
+  const investmentDeleted = reminder.investment_id && !linkedInvestment;
 
   const handleStatusChange = async (status: "pending" | "completed" | "dismissed") => {
     setLoading(true);
@@ -153,9 +162,29 @@ export function ReminderCard({ reminder, onEdit }: ReminderCardProps) {
 
             {/* Metadata */}
             <div className="flex flex-wrap items-center gap-2">
-              <Badge variant="outline" className={reminderTypeColors[reminder.reminder_type]}>
-                {reminderTypeLabels[reminder.reminder_type]}
+              <Badge variant="outline" className={reminderTypeColors[reminder.reminder_type] || reminderTypeColors.custom}>
+                {reminderTypeLabels[reminder.reminder_type] || "Custom"}
               </Badge>
+
+              {/* Investment link badge */}
+              {linkedInvestment && (
+                <Badge
+                  variant="outline"
+                  className="bg-cyan-500/10 text-cyan-500 border-cyan-500/20 cursor-pointer hover:bg-cyan-500/20"
+                  onClick={() => onViewInvestment?.(linkedInvestment.id)}
+                >
+                  <TrendingUp className="size-3 mr-1" />
+                  {linkedInvestment.name}
+                </Badge>
+              )}
+
+              {/* Investment deleted warning */}
+              {investmentDeleted && (
+                <Badge variant="outline" className="bg-destructive/10 text-destructive border-destructive/20">
+                  <AlertCircle className="size-3 mr-1" />
+                  Investment deleted
+                </Badge>
+              )}
 
               <div className="flex items-center gap-1 text-sm text-muted-foreground">
                 <Calendar className="size-3" />
@@ -204,7 +233,7 @@ export function ReminderCard({ reminder, onEdit }: ReminderCardProps) {
                   className="size-8 text-emerald hover:text-emerald hover:bg-emerald/10"
                   onClick={() => setConfirmDialog({ type: "complete", status: "completed" })}
                   disabled={loading}
-                  title="Mark as completed"
+                  aria-label="Mark as completed"
                 >
                   <Check className="size-4" />
                 </Button>
@@ -214,7 +243,7 @@ export function ReminderCard({ reminder, onEdit }: ReminderCardProps) {
                   className="size-8"
                   onClick={() => onEdit?.(reminder)}
                   disabled={loading}
-                  title="Edit reminder"
+                  aria-label="Edit reminder"
                 >
                   <Edit className="size-4" />
                 </Button>
@@ -224,7 +253,7 @@ export function ReminderCard({ reminder, onEdit }: ReminderCardProps) {
                   className="size-8 text-muted-foreground hover:text-amber-500 hover:bg-amber-500/10"
                   onClick={() => setConfirmDialog({ type: "dismiss", status: "dismissed" })}
                   disabled={loading}
-                  title="Dismiss"
+                  aria-label="Dismiss reminder"
                 >
                   <X className="size-4" />
                 </Button>
@@ -237,7 +266,7 @@ export function ReminderCard({ reminder, onEdit }: ReminderCardProps) {
                 className="size-8 text-primary hover:text-primary hover:bg-primary/10"
                 onClick={() => setConfirmDialog({ type: "restore", status: "pending" })}
                 disabled={loading}
-                title="Restore to pending"
+                aria-label="Restore to pending"
               >
                 <RotateCcw className="size-4" />
               </Button>
@@ -248,7 +277,7 @@ export function ReminderCard({ reminder, onEdit }: ReminderCardProps) {
               className="size-8 text-destructive hover:text-destructive hover:bg-destructive/10"
               onClick={() => setConfirmDialog({ type: "delete" })}
               disabled={loading}
-              title="Delete"
+              aria-label="Delete reminder"
             >
               <Trash2 className="size-4" />
             </Button>

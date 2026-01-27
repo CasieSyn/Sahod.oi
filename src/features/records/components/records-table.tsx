@@ -191,6 +191,8 @@ export function RecordsTable({ records, categories }: RecordsTableProps) {
                             size="icon"
                             className="size-6"
                             onClick={() => toggleExpanded(income.id)}
+                            aria-expanded={isExpanded}
+                            aria-label={isExpanded ? "Collapse linked records" : "Expand linked records"}
                           >
                             {isExpanded ? (
                               <ChevronDown className="size-4" />

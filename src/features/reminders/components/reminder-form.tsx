@@ -14,17 +14,21 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { TrendingUp } from "lucide-react";
 import { createReminder, updateReminder } from "../actions/manage-reminders";
-import type { Reminder } from "@/types";
+import type { Reminder, Investment } from "@/types";
 import { format, addMonths } from "date-fns";
+
+type ParentInvestment = Pick<Investment, "id" | "name" | "investment_type" | "amount">;
 
 interface ReminderFormProps {
   reminder?: Reminder;
+  investments?: ParentInvestment[];
   onSuccess?: () => void;
   onCancel?: () => void;
 }
 
-export function ReminderForm({ reminder, onSuccess, onCancel }: ReminderFormProps) {
+export function ReminderForm({ reminder, investments = [], onSuccess, onCancel }: ReminderFormProps) {
   const action = reminder
     ? updateReminder.bind(null, reminder.id)
     : createReminder;
@@ -33,6 +37,12 @@ export function ReminderForm({ reminder, onSuccess, onCancel }: ReminderFormProp
   const [isRecurring, setIsRecurring] = useState(reminder?.is_recurring || false);
   const [recurrencePattern, setRecurrencePattern] = useState<string>(
     reminder?.recurrence_pattern || "monthly"
+  );
+  const [investmentId, setInvestmentId] = useState<string>(
+    reminder?.investment_id || "none"
+  );
+  const [reminderType, setReminderType] = useState<string>(
+    reminder?.reminder_type || "custom"
   );
 
   useEffect(() => {
@@ -92,11 +102,47 @@ export function ReminderForm({ reminder, onSuccess, onCancel }: ReminderFormProp
         )}
       </div>
 
+      {/* Investment Link */}
+      {investments.length > 0 && (
+        <div className="space-y-2">
+          <Label htmlFor="investment_id">Link to Investment (Optional)</Label>
+          <Select
+            name="investment_id"
+            value={investmentId}
+            onValueChange={(value) => {
+              setInvestmentId(value);
+              // Auto-set type to "investment" when linking
+              if (value !== "none") {
+                setReminderType("investment");
+              }
+            }}
+            disabled={pending}
+          >
+            <SelectTrigger>
+              <SelectValue placeholder="None" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="none">None</SelectItem>
+              {investments.map((inv) => (
+                <SelectItem key={inv.id} value={inv.id}>
+                  <div className="flex items-center gap-2">
+                    <TrendingUp className="size-3" />
+                    {inv.name} - ₱{Number(inv.amount).toLocaleString("en-PH")}
+                  </div>
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <p className="text-xs text-muted-foreground">Link this reminder to track investment payouts</p>
+        </div>
+      )}
+
       <div className="space-y-2">
         <Label htmlFor="reminder_type">Type *</Label>
         <Select
           name="reminder_type"
-          defaultValue={reminder?.reminder_type || "custom"}
+          value={reminderType}
+          onValueChange={setReminderType}
           required
           disabled={pending}
         >
@@ -108,6 +154,7 @@ export function ReminderForm({ reminder, onSuccess, onCancel }: ReminderFormProp
             <SelectItem value="tax">Tax</SelectItem>
             <SelectItem value="contribution">Contribution</SelectItem>
             <SelectItem value="bill">Bill</SelectItem>
+            <SelectItem value="investment">Investment</SelectItem>
             <SelectItem value="custom">Custom</SelectItem>
           </SelectContent>
         </Select>

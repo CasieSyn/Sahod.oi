@@ -148,10 +148,11 @@ export interface BudgetStats {
 export interface Reminder {
   id: string;
   user_id: string;
+  investment_id: string | null;
   title: string;
   description: string | null;
   reminder_date: string;
-  reminder_type: "salary" | "tax" | "contribution" | "bill" | "custom";
+  reminder_type: "salary" | "tax" | "contribution" | "bill" | "custom" | "investment";
   status: "pending" | "completed" | "dismissed";
   notification_sent: boolean;
   is_recurring: boolean;
@@ -166,10 +167,16 @@ export interface ReminderFormData {
   title: string;
   description: string;
   reminder_date: string;
-  reminder_type: "salary" | "tax" | "contribution" | "bill" | "custom";
+  reminder_type: "salary" | "tax" | "contribution" | "bill" | "custom" | "investment";
   is_recurring: boolean;
   recurrence_pattern: "none" | "weekly" | "monthly" | "yearly";
   recurrence_end_date: string;
+  investment_id?: string;
+}
+
+// Joined types for UI display
+export interface ReminderWithInvestment extends Reminder {
+  investment?: Pick<Investment, "id" | "name" | "investment_type" | "amount">;
 }
 
 // Investment types
@@ -183,8 +190,10 @@ export interface Investment {
   current_value: number | null;
   transaction_type: "buy" | "sell" | "dividend" | "interest";
   transaction_date: string;
-  start_date: string | null; // Date started investing (for parent investments)
+  start_date: string | null;
   notes: string | null;
+  auto_create_reminder: boolean;
+  reminder_duration_months: number;
   created_at: string;
   updated_at: string;
   // Joined data
@@ -199,7 +208,15 @@ export interface InvestmentFormData {
   current_value: number;
   transaction_type: "buy" | "sell" | "dividend" | "interest";
   transaction_date: string;
+  start_date?: string;
   notes: string;
+  auto_create_reminder: boolean;
+  reminder_duration_months: number;
+}
+
+// Joined types for UI display
+export interface InvestmentWithReminders extends Investment {
+  reminders?: Pick<Reminder, "id" | "title" | "reminder_date" | "status">[];
 }
 
 export interface InvestmentStats {

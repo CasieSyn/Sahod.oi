@@ -45,13 +45,17 @@ export const reminderSchema = z
       .max(500, "Description must be less than 500 characters")
       .optional()
       .or(z.literal("")),
-    reminder_date: z.string().min(1, "Date is required"),
-    reminder_type: z.enum(["salary", "tax", "contribution", "bill", "custom"], {
+    reminder_date: z
+      .string()
+      .min(1, "Date is required")
+      .refine((val) => !isNaN(Date.parse(val)), "Invalid date format"),
+    reminder_type: z.enum(["salary", "tax", "contribution", "bill", "custom", "investment"], {
       error: "Please select a reminder type",
     }),
     is_recurring: z.boolean().default(false),
     recurrence_pattern: z.enum(["none", "weekly", "monthly", "yearly"]).default("none"),
     recurrence_end_date: z.string().optional().or(z.literal("")),
+    investment_id: z.string().uuid().optional().or(z.literal("")),
   })
   .refine(
     (data) => {
@@ -95,7 +99,10 @@ export const investmentSchema = z.object({
     .positive("Current value must be greater than 0")
     .optional()
     .nullable(),
-  transaction_date: z.string().min(1, "Transaction date is required"),
+  transaction_date: z
+    .string()
+    .min(1, "Transaction date is required")
+    .refine((val) => !isNaN(Date.parse(val)), "Invalid date format"),
   start_date: z.string().optional().nullable(),
   notes: z
     .string()
@@ -103,6 +110,13 @@ export const investmentSchema = z.object({
     .optional()
     .nullable()
     .or(z.literal("")),
+  auto_create_reminder: z.boolean().default(false),
+  reminder_duration_months: z
+    .number()
+    .int("Duration must be a whole number")
+    .min(1, "Duration must be at least 1 month")
+    .max(120, "Duration cannot exceed 10 years")
+    .default(12),
 });
 
 // Category schema
@@ -171,16 +185,25 @@ export function validateFormData<T>(
 ): { success: true; data: T } | { success: false; errors: Record<string, string> } {
   const rawData: Record<string, unknown> = {};
 
+  // Define fields by type
+  const numberFields = [
+    "amount",
+    "current_value",
+    "default_amount",
+    "needs_percentage",
+    "wants_percentage",
+    "savings_percentage",
+    "reminder_duration_months",
+  ];
+  const booleanFields = ["is_recurring", "auto_create_reminder"];
+
   formData.forEach((value, key) => {
-    // Handle number fields
-    if (
-      ["amount", "current_value", "default_amount", "needs_percentage", "wants_percentage", "savings_percentage"].includes(
-        key
-      )
-    ) {
+    if (numberFields.includes(key)) {
+      // Handle number fields
       const num = parseFloat(value as string);
       rawData[key] = isNaN(num) ? value : num;
-    } else if (key === "is_recurring") {
+    } else if (booleanFields.includes(key)) {
+      // Handle boolean fields
       rawData[key] = value === "true";
     } else {
       rawData[key] = value;

@@ -9,6 +9,7 @@ CREATE TABLE IF NOT EXISTS investments (
   current_value DECIMAL(12,2),
   transaction_type TEXT NOT NULL CHECK (transaction_type IN ('buy', 'sell', 'dividend', 'interest')),
   transaction_date DATE NOT NULL,
+  start_date DATE,
   notes TEXT,
   created_at TIMESTAMPTZ DEFAULT NOW(),
   updated_at TIMESTAMPTZ DEFAULT NOW()

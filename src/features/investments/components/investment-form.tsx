@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Select,
   SelectContent,
@@ -42,14 +43,23 @@ const transactionTypeLabels = {
   interest: "Interest",
 };
 
+const durationOptions = [
+  { value: "3", label: "3 months" },
+  { value: "6", label: "6 months" },
+  { value: "12", label: "12 months (1 year)" },
+  { value: "24", label: "24 months (2 years)" },
+  { value: "36", label: "36 months (3 years)" },
+  { value: "60", label: "60 months (5 years)" },
+];
+
 export function InvestmentForm({ investment, parentInvestments = [], onSuccess, onCancel }: InvestmentFormProps) {
-  const action = investment
-    ? updateInvestment.bind(null, investment.id)
-    : createInvestment;
+  const action = investment ? updateInvestment.bind(null, investment.id) : createInvestment;
 
   const [state, formAction, pending] = useActionState(action, null);
   const [parentInvestmentId, setParentInvestmentId] = useState(investment?.parent_investment_id || "none");
   const [notes, setNotes] = useState(investment?.notes || "");
+  const [autoCreateReminder, setAutoCreateReminder] = useState(investment?.auto_create_reminder || false);
+  const [reminderDuration, setReminderDuration] = useState(String(investment?.reminder_duration_months || 12));
 
   useEffect(() => {
     if (state?.success) {
@@ -66,14 +76,11 @@ export function InvestmentForm({ investment, parentInvestments = [], onSuccess, 
     ? format(new Date(investment.transaction_date), "yyyy-MM-dd")
     : format(new Date(), "yyyy-MM-dd");
 
-  // Show auto-reminder info if it's a parent investment with notes containing "monthly" or "payout"
-  const hasMonthlyPayout = notes.toLowerCase().includes("monthly") ||
-                           notes.toLowerCase().includes("pay-out") ||
-                           notes.toLowerCase().includes("payout");
-  const willCreateReminder = parentInvestmentId === "none" && hasMonthlyPayout;
-
   // Field errors
   const fieldErrors = state?.fieldErrors || {};
+
+  // Only show reminder options for parent investments (standalone)
+  const isParentInvestment = parentInvestmentId === "none";
 
   return (
     <form action={formAction} className="space-y-4">
@@ -88,9 +95,7 @@ export function InvestmentForm({ investment, parentInvestments = [], onSuccess, 
           className={fieldErrors.name ? "border-destructive" : ""}
           aria-invalid={!!fieldErrors.name}
         />
-        {fieldErrors.name && (
-          <p className="text-sm text-destructive">{fieldErrors.name}</p>
-        )}
+        {fieldErrors.name && <p className="text-sm text-destructive">{fieldErrors.name}</p>}
       </div>
 
       {parentInvestments.length > 0 && (
@@ -114,20 +119,14 @@ export function InvestmentForm({ investment, parentInvestments = [], onSuccess, 
               ))}
             </SelectContent>
           </Select>
-          <p className="text-xs text-muted-foreground">
-            Link interest/dividend payments to their capital investment
-          </p>
+          <p className="text-xs text-muted-foreground">Link interest/dividend payments to their capital investment</p>
         </div>
       )}
 
       <div className="grid grid-cols-2 gap-4">
         <div className="space-y-2">
           <Label htmlFor="investment_type">Investment Type *</Label>
-          <Select
-            name="investment_type"
-            defaultValue={investment?.investment_type || "stocks"}
-            disabled={pending}
-          >
+          <Select name="investment_type" defaultValue={investment?.investment_type || "stocks"} disabled={pending}>
             <SelectTrigger>
               <SelectValue placeholder="Select type" />
             </SelectTrigger>
@@ -143,11 +142,7 @@ export function InvestmentForm({ investment, parentInvestments = [], onSuccess, 
 
         <div className="space-y-2">
           <Label htmlFor="transaction_type">Transaction Type *</Label>
-          <Select
-            name="transaction_type"
-            defaultValue={investment?.transaction_type || "buy"}
-            disabled={pending}
-          >
+          <Select name="transaction_type" defaultValue={investment?.transaction_type || "buy"} disabled={pending}>
             <SelectTrigger>
               <SelectValue placeholder="Select type" />
             </SelectTrigger>
@@ -161,19 +156,6 @@ export function InvestmentForm({ investment, parentInvestments = [], onSuccess, 
           </Select>
         </div>
       </div>
-
-      {willCreateReminder && (
-        <div className="flex items-start gap-3 p-3 text-sm bg-emerald/10 border border-emerald/20 rounded-lg">
-          <Bell className="size-5 text-emerald shrink-0 mt-0.5" />
-          <div>
-            <p className="font-medium text-emerald">Auto-Reminder Enabled</p>
-            <p className="text-muted-foreground mt-1">
-              A monthly recurring reminder will be automatically created for this investment payout.
-              You can manage it in the Reminders section.
-            </p>
-          </div>
-        </div>
-      )}
 
       <div className="grid grid-cols-2 gap-4">
         <div className="space-y-2">
@@ -190,9 +172,7 @@ export function InvestmentForm({ investment, parentInvestments = [], onSuccess, 
             className={fieldErrors.amount ? "border-destructive" : ""}
             aria-invalid={!!fieldErrors.amount}
           />
-          {fieldErrors.amount && (
-            <p className="text-sm text-destructive">{fieldErrors.amount}</p>
-          )}
+          {fieldErrors.amount && <p className="text-sm text-destructive">{fieldErrors.amount}</p>}
         </div>
 
         <div className="space-y-2">
@@ -208,9 +188,7 @@ export function InvestmentForm({ investment, parentInvestments = [], onSuccess, 
             disabled={pending}
             className={fieldErrors.current_value ? "border-destructive" : ""}
           />
-          <p className="text-xs text-muted-foreground">
-            Leave empty if same as amount
-          </p>
+          <p className="text-xs text-muted-foreground">Leave empty if same as amount</p>
         </div>
       </div>
 
@@ -231,7 +209,7 @@ export function InvestmentForm({ investment, parentInvestments = [], onSuccess, 
         </div>
 
         {/* Start Date - only for parent investments */}
-        {parentInvestmentId === "none" && (
+        {isParentInvestment && (
           <div className="space-y-2">
             <Label htmlFor="start_date">Date Started Investing</Label>
             <Input
@@ -241,9 +219,7 @@ export function InvestmentForm({ investment, parentInvestments = [], onSuccess, 
               defaultValue={investment?.start_date || defaultDate}
               disabled={pending}
             />
-            <p className="text-xs text-muted-foreground">
-              When the investment term begins
-            </p>
+            <p className="text-xs text-muted-foreground">When the investment term begins</p>
           </div>
         )}
       </div>
@@ -259,19 +235,69 @@ export function InvestmentForm({ investment, parentInvestments = [], onSuccess, 
           disabled={pending}
           rows={3}
         />
-        <p className="text-xs text-muted-foreground">
-          Tip: Include &quot;monthly&quot; or &quot;pay-out&quot; to automatically create reminders
-        </p>
       </div>
+
+      {/* Reminder Settings - only for parent investments */}
+      {isParentInvestment && (
+        <div className="space-y-4 pt-4 border-t">
+          <div className="flex items-center space-x-3">
+            <Checkbox
+              id="auto_create_reminder"
+              checked={autoCreateReminder}
+              onCheckedChange={(checked) => setAutoCreateReminder(checked === true)}
+              disabled={pending}
+            />
+            <Label htmlFor="auto_create_reminder" className="text-sm font-medium cursor-pointer">
+              Create recurring payout reminder
+            </Label>
+            <input type="hidden" name="auto_create_reminder" value={autoCreateReminder.toString()} />
+          </div>
+
+          {autoCreateReminder && (
+            <div className="pl-6 space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="reminder_duration_months">Reminder Duration</Label>
+                <Select
+                  name="reminder_duration_months"
+                  value={reminderDuration}
+                  onValueChange={setReminderDuration}
+                  disabled={pending}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {durationOptions.map((option) => (
+                      <SelectItem key={option.value} value={option.value}>
+                        {option.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="flex items-start gap-3 p-3 text-sm bg-emerald/10 border border-emerald/20 rounded-lg">
+                <Bell className="size-5 text-emerald shrink-0 mt-0.5" />
+                <div>
+                  <p className="font-medium text-emerald">Reminder Settings</p>
+                  <p className="text-muted-foreground mt-1">
+                    A monthly recurring reminder will be created for {reminderDuration} months, starting from your
+                    investment start date. You can manage it in the Reminders section.
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {!autoCreateReminder && (
+            <input type="hidden" name="reminder_duration_months" value={reminderDuration} />
+          )}
+        </div>
+      )}
 
       <div className="flex gap-2 justify-end">
         {onCancel && (
-          <Button
-            type="button"
-            variant="outline"
-            onClick={onCancel}
-            disabled={pending}
-          >
+          <Button type="button" variant="outline" onClick={onCancel} disabled={pending}>
             Cancel
           </Button>
         )}
@@ -281,8 +307,8 @@ export function InvestmentForm({ investment, parentInvestments = [], onSuccess, 
               ? "Updating..."
               : "Creating..."
             : investment
-            ? "Update Investment"
-            : "Add Investment"}
+              ? "Update Investment"
+              : "Add Investment"}
         </Button>
       </div>
     </form>

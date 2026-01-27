@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { Plus, CalendarDays, CheckCircle, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -15,13 +16,17 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ModernCard, ModernCardContent } from "@/components/ui/modern-card";
 import { ReminderCard } from "./reminder-card";
 import { ReminderForm } from "./reminder-form";
-import type { Reminder } from "@/types";
+import type { Reminder, Investment, ReminderWithInvestment } from "@/types";
+
+type ParentInvestment = Pick<Investment, "id" | "name" | "investment_type" | "amount">;
 
 interface RemindersListProps {
-  initialReminders: Reminder[];
+  initialReminders: ReminderWithInvestment[];
+  parentInvestments?: ParentInvestment[];
 }
 
-export function RemindersList({ initialReminders }: RemindersListProps) {
+export function RemindersList({ initialReminders, parentInvestments = [] }: RemindersListProps) {
+  const router = useRouter();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingReminder, setEditingReminder] = useState<Reminder | undefined>();
 
@@ -33,6 +38,10 @@ export function RemindersList({ initialReminders }: RemindersListProps) {
   const handleDialogClose = () => {
     setIsDialogOpen(false);
     setEditingReminder(undefined);
+  };
+
+  const handleViewInvestment = (investmentId: string) => {
+    router.push(`/investments?highlight=${investmentId}`);
   };
 
   const pendingReminders = initialReminders.filter((r) => r.status === "pending");
@@ -62,6 +71,7 @@ export function RemindersList({ initialReminders }: RemindersListProps) {
             </DialogHeader>
             <ReminderForm
               reminder={editingReminder}
+              investments={parentInvestments}
               onSuccess={handleDialogClose}
               onCancel={handleDialogClose}
             />
@@ -110,7 +120,9 @@ export function RemindersList({ initialReminders }: RemindersListProps) {
                 <ReminderCard
                   key={reminder.id}
                   reminder={reminder}
+                  linkedInvestment={reminder.investment}
                   onEdit={handleEditReminder}
+                  onViewInvestment={handleViewInvestment}
                 />
               ))
             )}
@@ -129,7 +141,9 @@ export function RemindersList({ initialReminders }: RemindersListProps) {
                 <ReminderCard
                   key={reminder.id}
                   reminder={reminder}
+                  linkedInvestment={reminder.investment}
                   onEdit={handleEditReminder}
+                  onViewInvestment={handleViewInvestment}
                 />
               ))
             )}
@@ -148,7 +162,9 @@ export function RemindersList({ initialReminders }: RemindersListProps) {
                 <ReminderCard
                   key={reminder.id}
                   reminder={reminder}
+                  linkedInvestment={reminder.investment}
                   onEdit={handleEditReminder}
+                  onViewInvestment={handleViewInvestment}
                 />
               ))
             )}

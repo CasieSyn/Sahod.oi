@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { RemindersList } from "@/features/reminders/components/reminders-list";
-import { getReminders } from "@/features/reminders/actions/manage-reminders";
+import { getRemindersWithInvestments } from "@/features/reminders/actions/manage-reminders";
+import { getParentInvestments } from "@/features/investments/actions/manage-investments";
 
 export const metadata = {
   title: "Reminders | Sahod.io",
@@ -8,7 +9,10 @@ export const metadata = {
 };
 
 export default async function RemindersPage() {
-  const reminders = await getReminders();
+  const [reminders, parentInvestments] = await Promise.all([
+    getRemindersWithInvestments(),
+    getParentInvestments(),
+  ]);
 
   return (
     <div className="flex flex-col gap-4 p-4 sm:p-6 lg:p-10">
@@ -22,7 +26,7 @@ export default async function RemindersPage() {
       </div>
 
       <Suspense fallback={<div>Loading...</div>}>
-        <RemindersList initialReminders={reminders} />
+        <RemindersList initialReminders={reminders} parentInvestments={parentInvestments} />
       </Suspense>
     </div>
   );

@@ -301,11 +301,11 @@ const LoginSignupForm = () => {
                 {loginState.error}
               </div>
             )}
-            <div className="input-box">
+            <div className="input-box" suppressHydrationWarning>
               <input type="email" name="email" placeholder="Email" required autoComplete="email" suppressHydrationWarning />
               <i><Mail size={20} /></i>
             </div>
-            <div className="input-box">
+            <div className="input-box" suppressHydrationWarning>
               <input type="password" name="password" placeholder="Password" required autoComplete="current-password" suppressHydrationWarning />
               <i><Lock size={20} /></i>
             </div>
@@ -337,11 +337,11 @@ const LoginSignupForm = () => {
                 {signupState.error}
               </div>
             )}
-            <div className="input-box">
+            <div className="input-box" suppressHydrationWarning>
               <input type="email" name="email" placeholder="Email" required autoComplete="email" suppressHydrationWarning />
               <i><Mail size={20} /></i>
             </div>
-            <div className="input-box">
+            <div className="input-box" suppressHydrationWarning>
               <input type="password" name="password" placeholder="Password" required minLength={6} autoComplete="new-password" suppressHydrationWarning />
               <i><Lock size={20} /></i>
             </div>

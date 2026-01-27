@@ -67,34 +67,42 @@ export async function createQuickDeduction(
     recordDate = parentRecord.date;
   }
 
-  // Find or create the category
-  const { data: existingCategory } = await supabase
+  // Find or create the category using upsert to prevent race conditions
+  const { data: category, error: categoryError } = await supabase
     .from("categories")
-    .select("id")
-    .eq("user_id", user.id)
-    .eq("name", validatedFields.data.deductionType)
-    .eq("type", "deduction")
-    .single();
-
-  let categoryId = existingCategory?.id;
-
-  // If category doesn't exist, create it
-  if (!categoryId) {
-    const { data: newCategory, error: categoryError } = await supabase
-      .from("categories")
-      .insert({
+    .upsert(
+      {
         user_id: user.id,
         name: validatedFields.data.deductionType,
         type: "deduction",
         color: DEDUCTION_COLORS[validatedFields.data.deductionType] || "#6b7280",
-      })
+      },
+      {
+        onConflict: "user_id,name,type",
+        ignoreDuplicates: false,
+      }
+    )
+    .select("id")
+    .single();
+
+  let categoryId: string;
+
+  if (categoryError || !category) {
+    // Fallback: try to fetch existing category if upsert fails
+    const { data: existingCategory } = await supabase
+      .from("categories")
       .select("id")
+      .eq("user_id", user.id)
+      .eq("name", validatedFields.data.deductionType)
+      .eq("type", "deduction")
       .single();
 
-    if (categoryError) {
-      return { error: "Failed to create category" };
+    if (!existingCategory) {
+      return { error: "Failed to create or find category" };
     }
-    categoryId = newCategory.id;
+    categoryId = existingCategory.id;
+  } else {
+    categoryId = category.id;
   }
 
   // Create the deduction record

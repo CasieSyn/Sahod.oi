@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
-import { Calendar, TrendingUp, TrendingDown, Edit, Trash2 } from "lucide-react";
+import { Calendar, TrendingUp, TrendingDown, Edit, Trash2, Bell } from "lucide-react";
 import { ModernCard, ModernCardContent } from "@/components/ui/modern-card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -14,13 +14,17 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import type { Investment } from "@/types";
+import type { Investment, Reminder } from "@/types";
 import { deleteInvestment } from "../actions/manage-investments";
 import { format } from "date-fns";
 
+type LinkedReminder = Pick<Reminder, "id" | "title" | "reminder_date" | "status">;
+
 interface InvestmentCardProps {
   investment: Investment;
+  linkedReminders?: LinkedReminder[];
   onEdit?: (investment: Investment) => void;
+  onViewReminders?: (investment: Investment) => void;
   isParent?: boolean;
 }
 
@@ -51,7 +55,7 @@ const transactionTypeLabels = {
   interest: "Interest",
 };
 
-export function InvestmentCard({ investment, onEdit, isParent = false }: InvestmentCardProps) {
+export function InvestmentCard({ investment, linkedReminders = [], onEdit, onViewReminders, isParent = false }: InvestmentCardProps) {
   const [loading, setLoading] = useState(false);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
 
@@ -61,6 +65,11 @@ export function InvestmentCard({ investment, onEdit, isParent = false }: Investm
   const returns = currentValue - amount;
   const returnPercentage = amount > 0 ? (returns / amount) * 100 : 0;
   const isPositive = returns >= 0;
+
+  // Count pending reminders
+  const pendingReminders = linkedReminders.filter((r) => r.status === "pending");
+  const hasReminders = linkedReminders.length > 0;
+  const hasAutoReminder = investment.auto_create_reminder;
 
   const handleDelete = async () => {
     setLoading(true);
@@ -92,6 +101,25 @@ export function InvestmentCard({ investment, onEdit, isParent = false }: Investm
                 {isParent && (
                   <Badge className="bg-primary/10 text-primary border-primary/20 hover:bg-primary/20">
                     Parent Investment
+                  </Badge>
+                )}
+                {/* Reminder indicator */}
+                {(hasReminders || hasAutoReminder) && (
+                  <Badge
+                    variant="outline"
+                    className={`cursor-pointer ${
+                      pendingReminders.length > 0
+                        ? "bg-amber-500/10 text-amber-500 border-amber-500/20 hover:bg-amber-500/20"
+                        : "bg-emerald/10 text-emerald border-emerald/20 hover:bg-emerald/20"
+                    }`}
+                    onClick={() => onViewReminders?.(investment)}
+                  >
+                    <Bell className="size-3 mr-1" />
+                    {hasReminders
+                      ? pendingReminders.length > 0
+                        ? `${pendingReminders.length} Pending`
+                        : `${linkedReminders.length} Reminder${linkedReminders.length > 1 ? "s" : ""}`
+                      : "Auto-Reminder"}
                   </Badge>
                 )}
               </div>
@@ -159,7 +187,7 @@ export function InvestmentCard({ investment, onEdit, isParent = false }: Investm
               className="size-8"
               onClick={() => onEdit?.(investment)}
               disabled={loading}
-              title="Edit investment"
+              aria-label="Edit investment"
             >
               <Edit className="size-4" />
             </Button>
@@ -169,7 +197,7 @@ export function InvestmentCard({ investment, onEdit, isParent = false }: Investm
               className="size-8 text-destructive hover:text-destructive hover:bg-destructive/10"
               onClick={() => setShowDeleteDialog(true)}
               disabled={loading}
-              title="Delete"
+              aria-label="Delete investment"
             >
               <Trash2 className="size-4" />
             </Button>

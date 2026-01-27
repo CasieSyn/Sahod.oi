@@ -42,10 +42,11 @@ CREATE TABLE IF NOT EXISTS pay_records (
 CREATE TABLE IF NOT EXISTS reminders (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE NOT NULL,
+  investment_id UUID REFERENCES investments(id) ON DELETE SET NULL,
   title TEXT NOT NULL,
   description TEXT,
   reminder_date TIMESTAMPTZ NOT NULL,
-  reminder_type TEXT NOT NULL CHECK (reminder_type IN ('salary', 'tax', 'contribution', 'bill', 'custom')),
+  reminder_type TEXT NOT NULL CHECK (reminder_type IN ('salary', 'tax', 'contribution', 'bill', 'custom', 'investment')),
   status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'completed', 'dismissed')),
   notification_sent BOOLEAN DEFAULT FALSE,
   is_recurring BOOLEAN DEFAULT FALSE,
@@ -67,7 +68,10 @@ CREATE TABLE IF NOT EXISTS investments (
   current_value DECIMAL(12,2),
   transaction_type TEXT NOT NULL CHECK (transaction_type IN ('buy', 'sell', 'dividend', 'interest')),
   transaction_date DATE NOT NULL,
+  start_date DATE,
   notes TEXT,
+  auto_create_reminder BOOLEAN DEFAULT FALSE,
+  reminder_duration_months INTEGER DEFAULT 12,
   created_at TIMESTAMPTZ DEFAULT NOW(),
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
@@ -87,6 +91,7 @@ CREATE INDEX IF NOT EXISTS idx_reminders_status ON reminders(status);
 CREATE INDEX IF NOT EXISTS idx_reminders_type ON reminders(reminder_type);
 CREATE INDEX IF NOT EXISTS idx_reminders_parent_id ON reminders(parent_reminder_id);
 CREATE INDEX IF NOT EXISTS idx_reminders_recurring ON reminders(is_recurring);
+CREATE INDEX IF NOT EXISTS idx_reminders_investment_id ON reminders(investment_id);
 CREATE INDEX IF NOT EXISTS idx_investments_user_id ON investments(user_id);
 CREATE INDEX IF NOT EXISTS idx_investments_date ON investments(transaction_date);
 CREATE INDEX IF NOT EXISTS idx_investments_type ON investments(investment_type);

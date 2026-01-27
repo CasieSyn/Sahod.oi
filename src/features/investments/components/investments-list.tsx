@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Plus, TrendingUp, TrendingDown, PieChart } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Plus, TrendingUp, TrendingDown, PieChart, Bell } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
@@ -10,20 +11,25 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
+import { Badge } from "@/components/ui/badge";
 import { ModernStatsCard } from "@/components/ui/modern-stats-card";
 import { InvestmentForm } from "./investment-form";
 import { InvestmentCard } from "./investment-card";
 import { InvestmentReturnsChart } from "./investment-returns-chart";
 import { InvestmentGrowthChart } from "./investment-growth-chart";
 import { getParentInvestments } from "../actions/manage-investments";
-import type { Investment, InvestmentStats } from "@/types";
+import type { Investment, InvestmentStats, Reminder } from "@/types";
+
+type LinkedReminder = Pick<Reminder, "id" | "title" | "reminder_date" | "status">;
 
 interface InvestmentsListProps {
   investments: Investment[];
   stats: InvestmentStats;
+  remindersMap?: Map<string, LinkedReminder[]>;
 }
 
-export function InvestmentsList({ investments, stats }: InvestmentsListProps) {
+export function InvestmentsList({ investments, stats, remindersMap }: InvestmentsListProps) {
+  const router = useRouter();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [selectedInvestment, setSelectedInvestment] = useState<Investment | undefined>();
   const [parentInvestments, setParentInvestments] = useState<Investment[]>([]);
@@ -48,6 +54,10 @@ export function InvestmentsList({ investments, stats }: InvestmentsListProps) {
   const handleCancel = () => {
     setDialogOpen(false);
     setSelectedInvestment(undefined);
+  };
+
+  const handleViewReminders = (investment: Investment) => {
+    router.push(`/reminders?investment=${investment.id}`);
   };
 
   const isPositiveReturn = stats.totalReturns >= 0;
@@ -152,7 +162,32 @@ export function InvestmentsList({ investments, stats }: InvestmentsListProps) {
                         )}
                       </div>
                     </div>
-                    <div className="flex items-center gap-6 text-sm">
+                    <div className="flex items-center gap-4 text-sm">
+                      {/* Reminder indicator in accordion header */}
+                      {(() => {
+                        const linkedReminders = remindersMap?.get(investment.id) || [];
+                        const pendingCount = linkedReminders.filter((r) => r.status === "pending").length;
+                        if (linkedReminders.length > 0 || investment.auto_create_reminder) {
+                          return (
+                            <Badge
+                              variant="outline"
+                              className={`${
+                                pendingCount > 0
+                                  ? "bg-amber-500/10 text-amber-500 border-amber-500/20"
+                                  : "bg-emerald/10 text-emerald border-emerald/20"
+                              }`}
+                            >
+                              <Bell className="size-3 mr-1" />
+                              {linkedReminders.length > 0
+                                ? pendingCount > 0
+                                  ? `${pendingCount} Pending`
+                                  : `${linkedReminders.length}`
+                                : "Auto"}
+                            </Badge>
+                          );
+                        }
+                        return null;
+                      })()}
                       <div className="text-right">
                         <p className="text-muted-foreground text-xs">Amount</p>
                         <p className="font-semibold">₱{investment.amount.toLocaleString("en-PH", { minimumFractionDigits: 2 })}</p>
@@ -171,7 +206,9 @@ export function InvestmentsList({ investments, stats }: InvestmentsListProps) {
                     {/* Parent Investment Details */}
                     <InvestmentCard
                       investment={investment}
+                      linkedReminders={remindersMap?.get(investment.id) || []}
                       onEdit={handleEdit}
+                      onViewReminders={handleViewReminders}
                       isParent={investment.children && investment.children.length > 0}
                     />
 

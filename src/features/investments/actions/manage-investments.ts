@@ -2,9 +2,13 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import type { Investment, InvestmentStats } from "@/types";
+import type { Investment, InvestmentStats, InvestmentWithReminders } from "@/types";
 import { investmentSchema, validateFormData } from "@/lib/validations";
-import { createInvestmentPayoutReminder, updateInvestmentPayoutReminder, deleteInvestmentPayoutReminder } from "../utils/auto-reminder";
+import {
+  createInvestmentPayoutReminder,
+  updateInvestmentPayoutReminder,
+  deleteInvestmentPayoutReminder,
+} from "../utils/auto-reminder";
 
 export async function getInvestments(): Promise<Investment[]> {
   const supabase = await createClient();
@@ -12,11 +16,11 @@ export async function getInvestments(): Promise<Investment[]> {
   const { data, error } = await supabase
     .from("investments")
     .select("*")
-    .order("transaction_date", { ascending: false });
+    .order("transaction_date", { ascending: false })
+    .limit(500);
 
   if (error) {
     console.error("Error fetching investments:", error.message || error);
-    console.log("Hint: Make sure you've run the database migration (supabase/investments-schema.sql)");
     return [];
   }
 
@@ -52,6 +56,46 @@ export async function getInvestments(): Promise<Investment[]> {
   return Array.from(investmentMap.values()).filter((inv) => !inv.parent_investment_id);
 }
 
+export async function getInvestmentsWithReminders(): Promise<InvestmentWithReminders[]> {
+  const supabase = await createClient();
+
+  // Fetch investments with their linked reminders using Supabase's nested select
+  const { data: investments, error: investmentsError } = await supabase
+    .from("investments")
+    .select("*")
+    .is("parent_investment_id", null)
+    .order("transaction_date", { ascending: false })
+    .limit(500);
+
+  if (investmentsError || !investments) {
+    console.error("Error fetching investments:", investmentsError?.message);
+    return [];
+  }
+
+  // Fetch reminders for all investments
+  const investmentIds = investments.map((inv) => inv.id);
+  const { data: reminders } = await supabase
+    .from("reminders")
+    .select("id, title, reminder_date, status, investment_id")
+    .in("investment_id", investmentIds);
+
+  // Map reminders to investments
+  const remindersByInvestment = new Map<string, typeof reminders>();
+  reminders?.forEach((reminder) => {
+    if (reminder.investment_id) {
+      const existing = remindersByInvestment.get(reminder.investment_id) || [];
+      existing.push(reminder);
+      remindersByInvestment.set(reminder.investment_id, existing);
+    }
+  });
+
+  // Combine investments with their reminders
+  return investments.map((investment) => ({
+    ...investment,
+    reminders: remindersByInvestment.get(investment.id) || [],
+  }));
+}
+
 export async function getParentInvestments(): Promise<Investment[]> {
   const supabase = await createClient();
 
@@ -59,7 +103,8 @@ export async function getParentInvestments(): Promise<Investment[]> {
     .from("investments")
     .select("*")
     .is("parent_investment_id", null)
-    .order("transaction_date", { ascending: false });
+    .order("transaction_date", { ascending: false })
+    .limit(200);
 
   if (error) {
     console.error("Error fetching parent investments:", error.message || error);
@@ -74,12 +119,12 @@ export async function getInvestmentStats(): Promise<InvestmentStats> {
 
   const { data, error } = await supabase
     .from("investments")
-    .select("*");
+    .select("amount, current_value, transaction_type, investment_type")
+    .limit(1000);
 
   if (error || !data) {
     if (error) {
       console.error("Error fetching investment stats:", error.message || error);
-      console.log("Hint: Run the database migration: supabase/investments-schema.sql");
     }
     return {
       totalInvested: 0,
@@ -135,7 +180,16 @@ export async function getInvestmentStats(): Promise<InvestmentStats> {
   });
 
   const totalReturns = currentValue - totalInvested;
-  const returnPercentage = totalInvested > 0 ? (totalReturns / totalInvested) * 100 : 0;
+  // Handle edge cases: zero, negative, or very small totalInvested values
+  let returnPercentage = 0;
+  if (totalInvested > 0) {
+    returnPercentage = (totalReturns / totalInvested) * 100;
+  } else if (totalInvested < 0) {
+    // All sold: invert the percentage (negative base means returns are inverted)
+    returnPercentage = totalReturns !== 0 ? (totalReturns / Math.abs(totalInvested)) * -100 : 0;
+  }
+  // Round to 2 decimal places to avoid floating-point precision issues
+  returnPercentage = Math.round(returnPercentage * 100) / 100;
 
   const byType = Array.from(byTypeMap.entries())
     .map(([type, data]) => ({
@@ -176,8 +230,10 @@ export async function createInvestment(
 
     const parentInvestmentId = formData.get("parent_investment_id") as string;
     const startDate = formData.get("start_date") as string;
+    const autoCreateReminder = formData.get("auto_create_reminder") === "true";
+    const reminderDurationMonths = parseInt(formData.get("reminder_duration_months") as string) || 12;
 
-    const investmentData: Omit<Investment, "id" | "created_at" | "updated_at" | "children"> = {
+    const investmentData = {
       user_id: user.id,
       parent_investment_id: parentInvestmentId && parentInvestmentId !== "none" ? parentInvestmentId : null,
       name: validation.data.name,
@@ -188,28 +244,37 @@ export async function createInvestment(
       transaction_date: validation.data.transaction_date,
       start_date: startDate || null,
       notes: validation.data.notes || null,
+      auto_create_reminder: autoCreateReminder,
+      reminder_duration_months: reminderDurationMonths,
     };
 
-    const { error } = await supabase
+    // Insert investment and get the created record
+    const { data: newInvestment, error } = await supabase
       .from("investments")
-      .insert(investmentData);
+      .insert(investmentData)
+      .select()
+      .single();
 
-    if (error) {
+    if (error || !newInvestment) {
       console.error("Error creating investment:", error);
-      return { error: `Failed to create investment: ${error.message}` };
+      return { error: `Failed to create investment: ${error?.message || "Unknown error"}` };
     }
 
-    // Auto-create reminder for parent capital investments that have monthly payouts
-    const hasMonthlyPayout = investmentData.notes?.toLowerCase().includes("monthly") ||
-                             investmentData.notes?.toLowerCase().includes("pay-out") ||
-                             investmentData.notes?.toLowerCase().includes("payout");
-
-    if (!investmentData.parent_investment_id && hasMonthlyPayout) {
-      await createInvestmentPayoutReminder({
+    // Auto-create reminder if enabled and it's a parent investment
+    if (autoCreateReminder && !investmentData.parent_investment_id) {
+      const reminderResult = await createInvestmentPayoutReminder({
+        investmentId: newInvestment.id,
         investmentName: investmentData.name,
         startDate: investmentData.start_date || investmentData.transaction_date,
+        durationMonths: reminderDurationMonths,
         notes: investmentData.notes,
       });
+
+      // Rollback if reminder creation fails
+      if (reminderResult.error) {
+        await supabase.from("investments").delete().eq("id", newInvestment.id);
+        return { error: "Failed to create associated reminder. Investment not created." };
+      }
     }
 
     revalidatePath("/investments");
@@ -229,6 +294,26 @@ export async function updateInvestment(
   try {
     const supabase = await createClient();
 
+    // Auth check
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
+    if (!user) {
+      return { error: "Not authenticated. Please log in again." };
+    }
+
+    // Verify ownership before update
+    const { data: existingInvestment } = await supabase
+      .from("investments")
+      .select("id, user_id, name")
+      .eq("id", investmentId)
+      .single();
+
+    if (!existingInvestment || existingInvestment.user_id !== user.id) {
+      return { error: "Investment not found or access denied." };
+    }
+
     // Validate input
     const validation = validateFormData(investmentSchema, formData);
     if (!validation.success) {
@@ -237,6 +322,8 @@ export async function updateInvestment(
 
     const parentInvestmentId = formData.get("parent_investment_id") as string;
     const startDate = formData.get("start_date") as string;
+    const autoCreateReminder = formData.get("auto_create_reminder") === "true";
+    const reminderDurationMonths = parseInt(formData.get("reminder_duration_months") as string) || 12;
 
     const updateData = {
       parent_investment_id: parentInvestmentId && parentInvestmentId !== "none" ? parentInvestmentId : null,
@@ -248,29 +335,32 @@ export async function updateInvestment(
       transaction_date: validation.data.transaction_date,
       start_date: startDate || null,
       notes: validation.data.notes || null,
+      auto_create_reminder: autoCreateReminder,
+      reminder_duration_months: reminderDurationMonths,
     };
 
-    const { error } = await supabase
-      .from("investments")
-      .update(updateData)
-      .eq("id", investmentId);
+    const { error } = await supabase.from("investments").update(updateData).eq("id", investmentId);
 
     if (error) {
       console.error("Error updating investment:", error);
       return { error: "Failed to update investment. Please try again." };
     }
 
-    // Update reminder for parent capital investments that have monthly payouts
-    const hasMonthlyPayout = updateData.notes?.toLowerCase().includes("monthly") ||
-                             updateData.notes?.toLowerCase().includes("pay-out") ||
-                             updateData.notes?.toLowerCase().includes("payout");
-
-    if (!updateData.parent_investment_id && hasMonthlyPayout) {
-      await updateInvestmentPayoutReminder({
-        investmentName: updateData.name,
-        startDate: updateData.start_date || updateData.transaction_date,
-        notes: updateData.notes,
-      });
+    // Handle reminder updates for parent investments
+    if (!updateData.parent_investment_id) {
+      if (autoCreateReminder) {
+        // Create or update reminder
+        await updateInvestmentPayoutReminder({
+          investmentId,
+          investmentName: updateData.name,
+          startDate: updateData.start_date || updateData.transaction_date,
+          durationMonths: reminderDurationMonths,
+          notes: updateData.notes,
+        });
+      } else {
+        // Delete reminder if auto-create is disabled
+        await deleteInvestmentPayoutReminder(investmentId);
+      }
     }
 
     revalidatePath("/investments");
@@ -286,26 +376,36 @@ export async function deleteInvestment(investmentId: string) {
   try {
     const supabase = await createClient();
 
-    // Get investment details before deleting
+    // Auth check
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
+    if (!user) {
+      return { error: "Not authenticated. Please log in again." };
+    }
+
+    // Verify ownership and get investment details
     const { data: investment } = await supabase
       .from("investments")
-      .select("name, parent_investment_id")
+      .select("id, user_id, parent_investment_id")
       .eq("id", investmentId)
       .single();
 
-    const { error } = await supabase
-      .from("investments")
-      .delete()
-      .eq("id", investmentId);
+    if (!investment || investment.user_id !== user.id) {
+      return { error: "Investment not found or access denied." };
+    }
+
+    // Delete associated reminder first (if parent investment)
+    if (!investment.parent_investment_id) {
+      await deleteInvestmentPayoutReminder(investmentId);
+    }
+
+    const { error } = await supabase.from("investments").delete().eq("id", investmentId);
 
     if (error) {
       console.error("Error deleting investment:", error);
       return { error: "Failed to delete investment" };
-    }
-
-    // Delete associated reminder if it's a parent investment
-    if (investment && !investment.parent_investment_id) {
-      await deleteInvestmentPayoutReminder(investment.name);
     }
 
     revalidatePath("/investments");
