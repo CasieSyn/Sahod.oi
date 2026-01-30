@@ -58,7 +58,7 @@ export function RemindersList({ initialReminders, parentInvestments = [] }: Remi
               New Reminder
             </Button>
           </DialogTrigger>
-          <DialogContent className="max-w-md">
+          <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>
                 {editingReminder ? "Edit Reminder" : "Create New Reminder"}

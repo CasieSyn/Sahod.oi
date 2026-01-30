@@ -55,7 +55,7 @@ export const reminderSchema = z
     is_recurring: z.boolean().default(false),
     recurrence_pattern: z.enum(["none", "weekly", "monthly", "yearly"]).default("none"),
     recurrence_end_date: z.string().optional().or(z.literal("")),
-    investment_id: z.string().uuid().optional().or(z.literal("")),
+    investment_id: z.string().uuid().optional().or(z.literal("")).or(z.literal("none")),
   })
   .refine(
     (data) => {
@@ -119,6 +119,46 @@ export const investmentSchema = z.object({
     .default(12),
 });
 
+// Quick return schema (for adding child investments from parent)
+const returnTypeEnum = z.enum(["dividend", "interest", "sell"]);
+
+export const quickReturnSchema = z.object({
+  transaction_type: returnTypeEnum,
+  amount: z
+    .number({ error: "Amount must be a valid number" })
+    .positive("Amount must be greater than 0"),
+  transaction_date: z
+    .string()
+    .min(1, "Date is required")
+    .refine((val) => !isNaN(Date.parse(val)), "Invalid date format"),
+  notes: z
+    .string()
+    .max(500, "Notes must be less than 500 characters")
+    .optional()
+    .nullable()
+    .or(z.literal("")),
+  investment_type: investmentTypeEnum,
+});
+
+// Record as income schema (for creating pay record from investment)
+export const recordAsIncomeSchema = z.object({
+  investment_id: z.string().uuid("Invalid investment"),
+  amount: z
+    .number({ error: "Amount must be a valid number" })
+    .positive("Amount must be greater than 0"),
+  date: z
+    .string()
+    .min(1, "Date is required")
+    .refine((val) => !isNaN(Date.parse(val)), "Invalid date format"),
+  category_id: z.string().uuid().optional().nullable().or(z.literal("")),
+  description: z
+    .string()
+    .max(500, "Description must be less than 500 characters")
+    .optional()
+    .nullable()
+    .or(z.literal("")),
+});
+
 // Category schema
 export const categorySchema = z.object({
   name: z
@@ -174,6 +214,8 @@ export type LoginInput = z.infer<typeof loginSchema>;
 export type SignupInput = z.infer<typeof signupSchema>;
 export type ReminderInput = z.infer<typeof reminderSchema>;
 export type InvestmentInput = z.infer<typeof investmentSchema>;
+export type QuickReturnInput = z.infer<typeof quickReturnSchema>;
+export type RecordAsIncomeInput = z.infer<typeof recordAsIncomeSchema>;
 export type CategoryInput = z.infer<typeof categorySchema>;
 export type PayRecordInput = z.infer<typeof payRecordSchema>;
 export type BudgetInput = z.infer<typeof budgetSchema>;

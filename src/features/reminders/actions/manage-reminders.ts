@@ -123,7 +123,7 @@ export async function createReminder(
 
     const reminderData = {
       user_id: user.id,
-      investment_id: investmentId && investmentId !== "" ? investmentId : null,
+      investment_id: investmentId && investmentId !== "" && investmentId !== "none" ? investmentId : null,
       title: validation.data.title,
       description: validation.data.description || null,
       reminder_date: new Date(validation.data.reminder_date).toISOString(),
@@ -297,7 +297,7 @@ export async function updateReminder(
     const investmentId = formData.get("investment_id") as string;
 
     const updateData = {
-      investment_id: investmentId && investmentId !== "" ? investmentId : null,
+      investment_id: investmentId && investmentId !== "" && investmentId !== "none" ? investmentId : null,
       title: validation.data.title,
       description: validation.data.description || null,
       reminder_date: new Date(validation.data.reminder_date).toISOString(),

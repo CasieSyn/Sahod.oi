@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, TrendingUp, TrendingDown, PieChart, Bell } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
   Accordion,
   AccordionContent,
@@ -18,7 +18,7 @@ import { InvestmentCard } from "./investment-card";
 import { InvestmentReturnsChart } from "./investment-returns-chart";
 import { InvestmentGrowthChart } from "./investment-growth-chart";
 import { getParentInvestments } from "../actions/manage-investments";
-import type { Investment, InvestmentStats, Reminder } from "@/types";
+import type { Investment, InvestmentStats, Reminder, Category } from "@/types";
 
 type LinkedReminder = Pick<Reminder, "id" | "title" | "reminder_date" | "status">;
 
@@ -26,9 +26,10 @@ interface InvestmentsListProps {
   investments: Investment[];
   stats: InvestmentStats;
   remindersMap?: Map<string, LinkedReminder[]>;
+  categories?: Category[];
 }
 
-export function InvestmentsList({ investments, stats, remindersMap }: InvestmentsListProps) {
+export function InvestmentsList({ investments, stats, remindersMap, categories = [] }: InvestmentsListProps) {
   const router = useRouter();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [selectedInvestment, setSelectedInvestment] = useState<Investment | undefined>();
@@ -207,9 +208,10 @@ export function InvestmentsList({ investments, stats, remindersMap }: Investment
                     <InvestmentCard
                       investment={investment}
                       linkedReminders={remindersMap?.get(investment.id) || []}
+                      categories={categories}
                       onEdit={handleEdit}
                       onViewReminders={handleViewReminders}
-                      isParent={investment.children && investment.children.length > 0}
+                      isParent={true}
                     />
 
                     {/* Child Investments - Compact Table View */}
@@ -305,11 +307,14 @@ export function InvestmentsList({ investments, stats, remindersMap }: Investment
 
       {/* Add/Edit Dialog */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="max-w-2xl">
+        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>
               {selectedInvestment ? "Edit Investment" : "Add Investment"}
             </DialogTitle>
+            <DialogDescription>
+              {selectedInvestment ? "Update your investment details below." : "Add a new investment to track your portfolio."}
+            </DialogDescription>
           </DialogHeader>
           <InvestmentForm
             investment={selectedInvestment}

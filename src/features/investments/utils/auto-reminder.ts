@@ -1,7 +1,7 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
-import { addMonths } from "date-fns";
+import { getDaysInMonth } from "date-fns";
 
 interface CreateReminderParams {
   investmentId: string;
@@ -9,6 +9,26 @@ interface CreateReminderParams {
   startDate: string;
   durationMonths: number;
   notes?: string | null;
+}
+
+/**
+ * Adds months while preserving the original day of month.
+ * If the target month has fewer days, uses the last day of that month.
+ * Example: Jan 29 + 1 month = Feb 28 (in non-leap year), but Mar 29, Apr 29, etc.
+ */
+function addMonthsPreserveDay(date: Date, months: number): Date {
+  const originalDay = date.getDate();
+  const result = new Date(date);
+  result.setMonth(result.getMonth() + months);
+
+  // Get the number of days in the target month
+  const daysInTargetMonth = getDaysInMonth(result);
+
+  // Use the original day, or the last day of the month if original day doesn't exist
+  const targetDay = Math.min(originalDay, daysInTargetMonth);
+  result.setDate(targetDay);
+
+  return result;
 }
 
 /**
@@ -34,12 +54,12 @@ export async function createInvestmentPayoutReminder({
       return { error: "Not authenticated" };
     }
 
-    // Calculate next month's payout date from start date
+    // Calculate next month's payout date from start date (preserving original day)
     const startDateObj = new Date(startDate);
-    const nextPayoutDate = addMonths(startDateObj, 1);
+    const nextPayoutDate = addMonthsPreserveDay(startDateObj, 1);
 
-    // Calculate end date based on configurable duration
-    const endDate = addMonths(startDateObj, durationMonths);
+    // Calculate end date based on configurable duration (preserving original day)
+    const endDate = addMonthsPreserveDay(startDateObj, durationMonths);
 
     // Create reminder with investment_id FK
     const reminderData = {
@@ -117,10 +137,10 @@ export async function updateInvestmentPayoutReminder({
       });
     }
 
-    // Calculate updated dates
+    // Calculate updated dates (preserving original day)
     const startDateObj = new Date(startDate);
-    const nextPayoutDate = addMonths(startDateObj, 1);
-    const endDate = addMonths(startDateObj, durationMonths);
+    const nextPayoutDate = addMonthsPreserveDay(startDateObj, 1);
+    const endDate = addMonthsPreserveDay(startDateObj, durationMonths);
 
     // Update the reminder
     const { error } = await supabase

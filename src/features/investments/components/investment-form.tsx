@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useEffect, useState, useRef } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -61,13 +61,21 @@ export function InvestmentForm({ investment, parentInvestments = [], onSuccess, 
   const [autoCreateReminder, setAutoCreateReminder] = useState(investment?.auto_create_reminder || false);
   const [reminderDuration, setReminderDuration] = useState(String(investment?.reminder_duration_months || 12));
 
+  // Track last processed state to prevent duplicate toasts (React Strict Mode runs effects twice)
+  const lastProcessedState = useRef<typeof state>(null);
+
   useEffect(() => {
-    if (state?.success) {
-      toast.success(investment ? "Investment updated successfully" : "Investment added successfully");
-      onSuccess?.();
-    }
-    if (state?.error) {
-      toast.error(state.error);
+    // Only process if state changed and hasn't been processed yet
+    if (state && state !== lastProcessedState.current) {
+      lastProcessedState.current = state;
+
+      if (state.success) {
+        toast.success(investment ? "Investment updated successfully" : "Investment added successfully");
+        onSuccess?.();
+      }
+      if (state.error) {
+        toast.error(state.error);
+      }
     }
   }, [state, onSuccess, investment]);
 

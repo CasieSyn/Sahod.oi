@@ -1,28 +1,18 @@
 "use client";
 
-import { useState } from "react";
-import { toast } from "sonner";
-import { Calendar, TrendingUp, TrendingDown, Edit, Trash2, Bell } from "lucide-react";
+import { Calendar, TrendingUp, TrendingDown, Bell } from "lucide-react";
 import { ModernCard, ModernCardContent } from "@/components/ui/modern-card";
-import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import type { Investment, Reminder } from "@/types";
-import { deleteInvestment } from "../actions/manage-investments";
+import type { Investment, Reminder, Category } from "@/types";
 import { format } from "date-fns";
+import { InvestmentActionsDropdown } from "./investment-actions-dropdown";
 
 type LinkedReminder = Pick<Reminder, "id" | "title" | "reminder_date" | "status">;
 
 interface InvestmentCardProps {
   investment: Investment;
   linkedReminders?: LinkedReminder[];
+  categories?: Category[];
   onEdit?: (investment: Investment) => void;
   onViewReminders?: (investment: Investment) => void;
   isParent?: boolean;
@@ -55,14 +45,22 @@ const transactionTypeLabels = {
   interest: "Interest",
 };
 
-export function InvestmentCard({ investment, linkedReminders = [], onEdit, onViewReminders, isParent = false }: InvestmentCardProps) {
-  const [loading, setLoading] = useState(false);
-  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
-
+export function InvestmentCard({ investment, linkedReminders = [], categories = [], onEdit, onViewReminders, isParent = false }: InvestmentCardProps) {
   const transactionDate = new Date(investment.transaction_date);
   const amount = Number(investment.amount);
-  const currentValue = investment.current_value ? Number(investment.current_value) : amount;
-  const returns = currentValue - amount;
+
+  // Calculate total payouts from children (dividend + interest)
+  const totalPayouts = investment.children?.reduce((sum, child) => {
+    if (child.transaction_type === "dividend" || child.transaction_type === "interest") {
+      return sum + Number(child.amount);
+    }
+    return sum;
+  }, 0) || 0;
+
+  // For parent investments with children, use total payouts as returns
+  const hasChildren = investment.children && investment.children.length > 0;
+  const currentValue = hasChildren ? amount + totalPayouts : (investment.current_value ? Number(investment.current_value) : amount);
+  const returns = hasChildren ? totalPayouts : currentValue - amount;
   const returnPercentage = amount > 0 ? (returns / amount) * 100 : 0;
   const isPositive = returns >= 0;
 
@@ -70,19 +68,6 @@ export function InvestmentCard({ investment, linkedReminders = [], onEdit, onVie
   const pendingReminders = linkedReminders.filter((r) => r.status === "pending");
   const hasReminders = linkedReminders.length > 0;
   const hasAutoReminder = investment.auto_create_reminder;
-
-  const handleDelete = async () => {
-    setLoading(true);
-    const result = await deleteInvestment(investment.id);
-    setLoading(false);
-    setShowDeleteDialog(false);
-
-    if (result.error) {
-      toast.error(result.error);
-    } else {
-      toast.success("Investment deleted");
-    }
-  };
 
   return (
     <ModernCard>
@@ -140,12 +125,14 @@ export function InvestmentCard({ investment, linkedReminders = [], onEdit, onVie
                 <p className="text-xs text-muted-foreground mb-1">Amount</p>
                 <p className="text-lg font-semibold">₱{amount.toLocaleString("en-PH", { minimumFractionDigits: 2 })}</p>
               </div>
-              {investment.current_value && (
+              {(investment.current_value || hasChildren) && (
                 <>
                   <div>
-                    <p className="text-xs text-muted-foreground mb-1">Current Value</p>
+                    <p className="text-xs text-muted-foreground mb-1">
+                      {hasChildren ? "Total Payouts" : "Current Value"}
+                    </p>
                     <p className="text-lg font-semibold">
-                      ₱{currentValue.toLocaleString("en-PH", { minimumFractionDigits: 2 })}
+                      ₱{(hasChildren ? totalPayouts : currentValue).toLocaleString("en-PH", { minimumFractionDigits: 2 })}
                     </p>
                   </div>
                   <div>
@@ -180,58 +167,14 @@ export function InvestmentCard({ investment, linkedReminders = [], onEdit, onVie
           </div>
 
           {/* Actions */}
-          <div className="flex flex-col gap-1">
-            <Button
-              size="icon"
-              variant="ghost"
-              className="size-8"
-              onClick={() => onEdit?.(investment)}
-              disabled={loading}
-              aria-label="Edit investment"
-            >
-              <Edit className="size-4" />
-            </Button>
-            <Button
-              size="icon"
-              variant="ghost"
-              className="size-8 text-destructive hover:text-destructive hover:bg-destructive/10"
-              onClick={() => setShowDeleteDialog(true)}
-              disabled={loading}
-              aria-label="Delete investment"
-            >
-              <Trash2 className="size-4" />
-            </Button>
-          </div>
+          <InvestmentActionsDropdown
+            investment={investment}
+            categories={categories}
+            isParent={isParent}
+            onEdit={(inv) => onEdit?.(inv)}
+          />
         </div>
       </ModernCardContent>
-
-      {/* Delete Confirmation Dialog */}
-      <Dialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Delete Investment</DialogTitle>
-            <DialogDescription>
-              Are you sure you want to permanently delete this investment? This action cannot be undone.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => setShowDeleteDialog(false)}
-              disabled={loading}
-            >
-              Cancel
-            </Button>
-            <Button
-              variant="destructive"
-              onClick={handleDelete}
-              disabled={loading}
-            >
-              {loading ? "Deleting..." : "Delete"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </ModernCard>
   );
 }

@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import type { Investment, InvestmentStats, InvestmentWithReminders } from "@/types";
-import { investmentSchema, validateFormData } from "@/lib/validations";
+import { investmentSchema, quickReturnSchema, validateFormData } from "@/lib/validations";
 import {
   createInvestmentPayoutReminder,
   updateInvestmentPayoutReminder,
@@ -414,5 +414,72 @@ export async function deleteInvestment(investmentId: string) {
   } catch (error) {
     console.error("Unexpected error:", error);
     return { error: "An unexpected error occurred" };
+  }
+}
+
+export async function createQuickReturn(
+  parentInvestmentId: string,
+  prevState: { error?: string; success?: boolean; fieldErrors?: Record<string, string> } | null,
+  formData: FormData
+) {
+  try {
+    const supabase = await createClient();
+
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
+    if (!user) {
+      return { error: "Not authenticated. Please log in again." };
+    }
+
+    // Verify parent investment exists and belongs to user
+    const { data: parentInvestment } = await supabase
+      .from("investments")
+      .select("id, user_id, name, investment_type")
+      .eq("id", parentInvestmentId)
+      .single();
+
+    if (!parentInvestment || parentInvestment.user_id !== user.id) {
+      return { error: "Parent investment not found or access denied." };
+    }
+
+    // Set investment_type from parent for validation
+    formData.set("investment_type", parentInvestment.investment_type);
+
+    // Validate input
+    const validation = validateFormData(quickReturnSchema, formData);
+    if (!validation.success) {
+      return { fieldErrors: validation.errors };
+    }
+
+    // Create child investment
+    const investmentData = {
+      user_id: user.id,
+      parent_investment_id: parentInvestmentId,
+      name: `${parentInvestment.name} - ${validation.data.transaction_type.charAt(0).toUpperCase() + validation.data.transaction_type.slice(1)}`,
+      investment_type: parentInvestment.investment_type,
+      amount: validation.data.amount,
+      current_value: null,
+      transaction_type: validation.data.transaction_type,
+      transaction_date: validation.data.transaction_date,
+      start_date: null,
+      notes: validation.data.notes || null,
+      auto_create_reminder: false,
+      reminder_duration_months: 12,
+    };
+
+    const { error } = await supabase.from("investments").insert(investmentData);
+
+    if (error) {
+      console.error("Error creating return:", error);
+      return { error: `Failed to create return: ${error.message}` };
+    }
+
+    revalidatePath("/investments");
+    return { success: true };
+  } catch (error) {
+    console.error("Unexpected error:", error);
+    return { error: "An unexpected error occurred. Please try again." };
   }
 }

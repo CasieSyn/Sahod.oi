@@ -22,6 +22,7 @@ export interface PayRecord {
   user_id: string;
   category_id: string | null;
   parent_record_id: string | null;
+  investment_id: string | null;
   amount: number;
   type: "income" | "deduction";
   description: string | null;
@@ -31,6 +32,7 @@ export interface PayRecord {
   // Joined data
   category?: Category;
   linkedDeductions?: PayRecord[];
+  investment?: Investment;
 }
 
 // Form types

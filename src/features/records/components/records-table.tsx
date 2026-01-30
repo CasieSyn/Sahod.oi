@@ -1,17 +1,19 @@
 "use client";
 
-import { useState, useTransition, Fragment } from "react";
-import { format } from "date-fns";
+import { useState, useTransition, Fragment, useMemo } from "react";
+import { format, startOfMonth, endOfMonth, subMonths, isWithinInterval, parseISO } from "date-fns";
 import {
   MoreHorizontal,
   Pencil,
   Trash2,
   TrendingDown,
   TrendingUp,
-  Link2,
   Link2Off,
   ChevronDown,
   ChevronRight,
+  Filter,
+  Calendar,
+  X,
 } from "lucide-react";
 import {
   Table,
@@ -28,10 +30,6 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-  DropdownMenuSub,
-  DropdownMenuSubTrigger,
-  DropdownMenuSubContent,
-  DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
 import {
   Dialog,
@@ -41,9 +39,17 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Input } from "@/components/ui/input";
 import { RecordDialog } from "./record-dialog";
 import { deleteRecord } from "@/features/records/actions/delete-record";
-import { linkDeduction, unlinkDeduction } from "@/features/records/actions/link-deduction";
+import { unlinkDeduction } from "@/features/records/actions/link-deduction";
 import type { PayRecord, Category } from "@/types";
 
 interface RecordsTableProps {
@@ -54,6 +60,18 @@ interface RecordsTableProps {
 interface GroupedRecord extends PayRecord {
   linkedDeductions: PayRecord[];
   linkedAdditionalPay: PayRecord[];
+}
+
+type DateRangeFilter = "all" | "this_month" | "last_3_months" | "last_6_months" | "this_year";
+
+interface MonthGroup {
+  monthKey: string;
+  monthLabel: string;
+  records: GroupedRecord[];
+  unlinkedDeductions: PayRecord[];
+  totalIncome: number;
+  totalDeductions: number;
+  netAmount: number;
 }
 
 function groupRecords(records: PayRecord[]): {
@@ -97,8 +115,122 @@ export function RecordsTable({ records, categories }: RecordsTableProps) {
   const [isDeleting, setIsDeleting] = useState(false);
   const [isPending, startTransition] = useTransition();
   const [expandedIncomes, setExpandedIncomes] = useState<Set<string>>(new Set());
+  const [expandedMonths, setExpandedMonths] = useState<Set<string>>(new Set());
 
-  const { grouped, unlinkedDeductions } = groupRecords(records);
+  // Filter states - income only (no type filter needed)
+  const [categoryFilter, setCategoryFilter] = useState<string>("all");
+  const [dateRangeFilter, setDateRangeFilter] = useState<DateRangeFilter>("all");
+  const [searchQuery, setSearchQuery] = useState("");
+
+  // Filter and group records by month
+  const monthGroups = useMemo(() => {
+    // First apply filters
+    let filteredRecords = [...records];
+
+    // Date range filter
+    if (dateRangeFilter !== "all") {
+      const now = new Date();
+      let startDate: Date;
+
+      switch (dateRangeFilter) {
+        case "this_month":
+          startDate = startOfMonth(now);
+          break;
+        case "last_3_months":
+          startDate = startOfMonth(subMonths(now, 2));
+          break;
+        case "last_6_months":
+          startDate = startOfMonth(subMonths(now, 5));
+          break;
+        case "this_year":
+          startDate = new Date(now.getFullYear(), 0, 1);
+          break;
+        default:
+          startDate = new Date(0);
+      }
+
+      filteredRecords = filteredRecords.filter((r) => {
+        const recordDate = parseISO(r.date);
+        return isWithinInterval(recordDate, { start: startDate, end: endOfMonth(now) });
+      });
+    }
+
+    // Search filter
+    if (searchQuery.trim()) {
+      const query = searchQuery.toLowerCase();
+      filteredRecords = filteredRecords.filter(
+        (r) =>
+          r.description?.toLowerCase().includes(query) ||
+          r.category?.name.toLowerCase().includes(query)
+      );
+    }
+
+    // Type filter (affects which records are shown but keeps grouping intact)
+    // Category filter
+    if (categoryFilter !== "all") {
+      filteredRecords = filteredRecords.filter((r) => r.category_id === categoryFilter);
+    }
+
+    // Group records - income only (no deductions displayed)
+    const { grouped: displayGrouped } = groupRecords(filteredRecords);
+
+    // Now group by month
+    const monthMap = new Map<string, MonthGroup>();
+
+    // Process grouped income records
+    displayGrouped.forEach((income) => {
+      const monthKey = format(parseISO(income.date), "yyyy-MM");
+      const monthLabel = format(parseISO(income.date), "MMMM yyyy");
+
+      if (!monthMap.has(monthKey)) {
+        monthMap.set(monthKey, {
+          monthKey,
+          monthLabel,
+          records: [],
+          unlinkedDeductions: [],
+          totalIncome: 0,
+          totalDeductions: 0,
+          netAmount: 0,
+        });
+      }
+
+      const group = monthMap.get(monthKey)!;
+      group.records.push(income);
+
+      // Calculate totals
+      const linkedAdditionalTotal = income.linkedAdditionalPay.reduce((sum, a) => sum + a.amount, 0);
+
+      group.totalIncome += income.amount + linkedAdditionalTotal;
+    });
+
+    // Sort by month descending (newest first)
+    return Array.from(monthMap.values()).sort((a, b) => b.monthKey.localeCompare(a.monthKey));
+  }, [records, categoryFilter, dateRangeFilter, searchQuery]);
+
+  // Calculate overall total income
+  const totalIncome = useMemo(() => {
+    return monthGroups.reduce((sum, group) => sum + group.totalIncome, 0);
+  }, [monthGroups]);
+
+  const toggleMonthExpanded = (monthKey: string) => {
+    setExpandedMonths((prev) => {
+      const next = new Set(prev);
+      if (next.has(monthKey)) {
+        next.delete(monthKey);
+      } else {
+        next.add(monthKey);
+      }
+      return next;
+    });
+  };
+
+  const hasActiveFilters = categoryFilter !== "all" || dateRangeFilter !== "all" || searchQuery.trim() !== "";
+
+  const clearFilters = () => {
+    setCategoryFilter("all");
+    setDateRangeFilter("all");
+    setSearchQuery("");
+  };
 
   const toggleExpanded = (incomeId: string) => {
     setExpandedIncomes((prev) => {
@@ -127,12 +259,6 @@ export function RecordsTable({ records, categories }: RecordsTableProps) {
     setDeleteId(null);
   };
 
-  const handleLink = (deductionId: string, incomeId: string) => {
-    startTransition(async () => {
-      await linkDeduction(deductionId, incomeId);
-    });
-  };
-
   const handleUnlink = (deductionId: string) => {
     startTransition(async () => {
       await unlinkDeduction(deductionId);
@@ -154,20 +280,138 @@ export function RecordsTable({ records, categories }: RecordsTableProps) {
 
   return (
     <>
-      <div className="rounded-lg border">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Type</TableHead>
-              <TableHead>Description</TableHead>
-              <TableHead>Category</TableHead>
-              <TableHead>Date</TableHead>
-              <TableHead className="text-right">Amount</TableHead>
-              <TableHead className="w-[50px]"></TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {grouped.map((income) => {
+      {/* Filters Section */}
+      <div className="space-y-4 mb-4">
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex items-center gap-2">
+            <Filter className="size-4 text-muted-foreground" />
+            <span className="text-sm font-medium">Filters:</span>
+          </div>
+
+          {/* Search */}
+          <div className="relative">
+            <Input
+              placeholder="Search records..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-48 h-9 text-sm"
+            />
+            {searchQuery && (
+              <button
+                onClick={() => setSearchQuery("")}
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+              >
+                <X className="size-3" />
+              </button>
+            )}
+          </div>
+
+          {/* Category Filter */}
+          <Select value={categoryFilter} onValueChange={setCategoryFilter}>
+            <SelectTrigger className="w-40 h-9 text-sm">
+              <SelectValue placeholder="Category" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Categories</SelectItem>
+              {categories.map((cat) => (
+                <SelectItem key={cat.id} value={cat.id}>
+                  <div className="flex items-center gap-2">
+                    <div className="size-2 rounded-full" style={{ backgroundColor: cat.color }} />
+                    {cat.name}
+                  </div>
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+
+          {/* Date Range Filter */}
+          <Select value={dateRangeFilter} onValueChange={(v) => setDateRangeFilter(v as DateRangeFilter)}>
+            <SelectTrigger className="w-40 h-9 text-sm">
+              <Calendar className="size-3 mr-1" />
+              <SelectValue placeholder="Date Range" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Time</SelectItem>
+              <SelectItem value="this_month">This Month</SelectItem>
+              <SelectItem value="last_3_months">Last 3 Months</SelectItem>
+              <SelectItem value="last_6_months">Last 6 Months</SelectItem>
+              <SelectItem value="this_year">This Year</SelectItem>
+            </SelectContent>
+          </Select>
+
+          {/* Clear Filters */}
+          {hasActiveFilters && (
+            <Button variant="ghost" size="sm" onClick={clearFilters} className="h-9 text-sm">
+              <X className="size-3 mr-1" />
+              Clear
+            </Button>
+          )}
+        </div>
+
+        {/* Summary Stats */}
+        <div className="rounded-lg border bg-emerald/5 p-4">
+          <p className="text-xs text-muted-foreground mb-1">Total Income</p>
+          <p className="text-2xl font-semibold text-emerald">
+            +{formatCurrency(totalIncome)}
+          </p>
+        </div>
+      </div>
+
+      {/* Monthly Grouped Records */}
+      {monthGroups.length === 0 ? (
+        <div className="flex h-[200px] items-center justify-center rounded-lg border border-dashed">
+          <div className="text-center">
+            <p className="text-lg font-medium">No records match your filters</p>
+            <p className="text-sm text-muted-foreground">
+              Try adjusting your filter criteria
+            </p>
+          </div>
+        </div>
+      ) : (
+        <div className="space-y-4">
+          {monthGroups.map((monthGroup) => {
+            const isMonthExpanded = !expandedMonths.has(monthGroup.monthKey);
+
+            return (
+              <div key={monthGroup.monthKey} className="rounded-lg border overflow-hidden">
+                {/* Month Header */}
+                <button
+                  onClick={() => toggleMonthExpanded(monthGroup.monthKey)}
+                  className="w-full flex items-center justify-between p-4 bg-muted/50 hover:bg-muted/70 transition-colors"
+                >
+                  <div className="flex items-center gap-3">
+                    {isMonthExpanded ? (
+                      <ChevronDown className="size-5" />
+                    ) : (
+                      <ChevronRight className="size-5" />
+                    )}
+                    <span className="font-semibold text-lg">{monthGroup.monthLabel}</span>
+                    <Badge variant="secondary" className="text-xs">
+                      {monthGroup.records.length} records
+                    </Badge>
+                  </div>
+                  <div className="text-right">
+                    <span className="text-muted-foreground mr-2">Total:</span>
+                    <span className="font-semibold text-emerald">+{formatCurrency(monthGroup.totalIncome)}</span>
+                  </div>
+                </button>
+
+                {/* Month Records */}
+                {isMonthExpanded && (
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Type</TableHead>
+                        <TableHead>Description</TableHead>
+                        <TableHead>Category</TableHead>
+                        <TableHead>Date</TableHead>
+                        <TableHead className="text-right">Amount</TableHead>
+                        <TableHead className="w-[50px]"></TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {/* Income records for this month */}
+                      {monthGroup.records.map((income) => {
               const hasLinkedItems = income.linkedDeductions.length > 0 || income.linkedAdditionalPay.length > 0;
               const isExpanded = expandedIncomes.has(income.id);
               const totalLinkedDeductions = income.linkedDeductions.reduce(
@@ -371,86 +615,17 @@ export function RecordsTable({ records, categories }: RecordsTableProps) {
                       </TableCell>
                     </TableRow>
                   ))}
-                </Fragment>
-              );
-            })}
-            {unlinkedDeductions.length > 0 && (
-              <>
-                <TableRow className="bg-muted/50">
-                  <TableCell colSpan={6} className="py-2">
-                    <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
-                      <TrendingDown className="size-4" />
-                      Unlinked Deductions
-                    </div>
-                  </TableCell>
-                </TableRow>
-                {unlinkedDeductions.map((deduction) => (
-                  <TableRow key={deduction.id}>
-                    <TableCell>
-                      <div className="flex items-center gap-2">
-                        <div className="w-6" />
-                        <div className="flex size-8 items-center justify-center rounded-full bg-destructive/10 text-destructive">
-                          <TrendingDown className="size-4" />
-                        </div>
-                      </div>
-                    </TableCell>
-                    <TableCell className="font-medium">{deduction.description || "-"}</TableCell>
-                    <TableCell>
-                      {deduction.category ? (
-                        <Badge variant="secondary" style={{ backgroundColor: `${deduction.category.color}20`, color: deduction.category.color }}>
-                          {deduction.category.name}
-                        </Badge>
-                      ) : <span className="text-muted-foreground">-</span>}
-                    </TableCell>
-                    <TableCell>{format(new Date(deduction.date), "MMM d, yyyy")}</TableCell>
-                    <TableCell className="text-right font-semibold text-destructive">-{formatCurrency(deduction.amount)}</TableCell>
-                    <TableCell>
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon" className="size-8"><MoreHorizontal className="size-4" /></Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          {grouped.length > 0 && (
-                            <>
-                              <DropdownMenuSub>
-                                <DropdownMenuSubTrigger>
-                                  <Link2 className="mr-2 size-4" />
-                                  Link to Salary
-                                </DropdownMenuSubTrigger>
-                                <DropdownMenuSubContent>
-                                  {grouped.map((income) => (
-                                    <DropdownMenuItem
-                                      key={income.id}
-                                      onSelect={() => handleLink(deduction.id, income.id)}
-                                      disabled={isPending}
-                                    >
-                                      <div className="flex flex-col">
-                                        <span className="font-medium">
-                                          {income.description || income.category?.name || "Salary"}
-                                        </span>
-                                        <span className="text-xs text-muted-foreground">
-                                          {format(new Date(income.date), "MMM d")} - {formatCurrency(income.amount)}
-                                        </span>
-                                      </div>
-                                    </DropdownMenuItem>
-                                  ))}
-                                </DropdownMenuSubContent>
-                              </DropdownMenuSub>
-                              <DropdownMenuSeparator />
-                            </>
-                          )}
-                          <RecordDialog record={deduction} categories={categories} trigger={<DropdownMenuItem onSelect={(e) => e.preventDefault()}><Pencil className="mr-2 size-4" />Edit</DropdownMenuItem>} />
-                          <DropdownMenuItem className="text-destructive" onSelect={() => setDeleteId(deduction.id)}><Trash2 className="mr-2 size-4" />Delete</DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </>
-            )}
-          </TableBody>
-        </Table>
-      </div>
+                      </Fragment>
+                    );
+                  })}
+                    </TableBody>
+                  </Table>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
       <Dialog open={!!deleteId} onOpenChange={() => setDeleteId(null)}>
         <DialogContent>
           <DialogHeader>
