@@ -51,7 +51,7 @@ export function BudgetCategoryForm({
 
   const handleDelete = () => {
     if (!category) return;
-    if (!confirm("Are you sure you want to delete this sub-budget?")) return;
+    if (!confirm("Are you sure you want to delete this category?")) return;
 
     startTransition(async () => {
       const result = await deleteBudgetCategory(category.id);
@@ -66,7 +66,7 @@ export function BudgetCategoryForm({
       <DialogContent className="sm:max-w-[400px]">
         <DialogHeader>
           <DialogTitle>
-            {isEditing ? "Edit Sub-budget" : "Add Sub-budget"}
+            {isEditing ? "Edit Category" : "Add Category"}
           </DialogTitle>
         </DialogHeader>
 

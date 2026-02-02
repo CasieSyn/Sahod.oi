@@ -2,6 +2,7 @@
 
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import { useState, useEffect } from "react";
+import { Calendar } from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -9,8 +10,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Label } from "@/components/ui/label";
-import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 
 const MONTHS = [
@@ -20,9 +19,9 @@ const MONTHS = [
 
 const FILTER_TYPES = [
   { value: "all", label: "All Time" },
-  { value: "month", label: "Specific Month" },
-  { value: "year", label: "Whole Year" },
-  { value: "range", label: "Month Range" },
+  { value: "month", label: "Month" },
+  { value: "year", label: "Year" },
+  { value: "range", label: "Range" },
 ];
 
 const currentYear = new Date().getFullYear();
@@ -59,145 +58,99 @@ export function DateFilter() {
     router.push(`${pathname}?${params.toString()}`);
   }, [filterType, month, year, startMonth, endMonth, router, pathname]);
 
-  const getFilterLabel = () => {
-    if (filterType === "all") {
-      return "All Time";
-    } else if (filterType === "month") {
-      return `${MONTHS[parseInt(month) - 1]} ${year}`;
-    } else if (filterType === "year") {
-      return `Year ${year}`;
-    } else {
-      return `${MONTHS[parseInt(startMonth) - 1]} - ${MONTHS[parseInt(endMonth) - 1]} ${year}`;
-    }
-  };
-
   // Show skeleton while mounting to avoid hydration mismatch
   if (!mounted) {
     return (
-      <Card>
-        <CardContent className="pt-4">
-          <div className="flex flex-wrap items-end gap-4">
-            <div className="space-y-1.5">
-              <Label className="text-xs">Filter Type</Label>
-              <Skeleton className="h-9 w-[140px]" />
-            </div>
-            <div className="space-y-1.5">
-              <Label className="text-xs">Month</Label>
-              <Skeleton className="h-9 w-[140px]" />
-            </div>
-            <div className="space-y-1.5">
-              <Label className="text-xs">Year</Label>
-              <Skeleton className="h-9 w-[100px]" />
-            </div>
-            <div className="ml-auto">
-              <Skeleton className="h-5 w-[150px]" />
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+      <div className="flex flex-wrap items-center gap-2">
+        <Skeleton className="h-9 w-[120px]" />
+        <Skeleton className="h-9 w-[120px]" />
+        <Skeleton className="h-9 w-[90px]" />
+      </div>
     );
   }
 
   return (
-    <Card>
-      <CardContent className="pt-4">
-        <div className="flex flex-wrap items-end gap-4">
-          <div className="space-y-1.5">
-            <Label className="text-xs">Filter Type</Label>
-            <Select value={filterType} onValueChange={setFilterType}>
-              <SelectTrigger className="w-[140px]">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {FILTER_TYPES.map((type) => (
-                  <SelectItem key={type.value} value={type.value}>
-                    {type.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+    <div className="flex flex-wrap items-center gap-2">
+      {/* Date Icon with Primary Border - NobleUI Style */}
+      <div className="flex items-center gap-2 border border-primary rounded-md px-3 h-9 bg-transparent">
+        <Calendar className="h-4 w-4 text-primary" />
+        <Select value={filterType} onValueChange={setFilterType}>
+          <SelectTrigger className="h-7 w-auto border-0 bg-transparent p-0 text-sm focus:ring-0">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {FILTER_TYPES.map((type) => (
+              <SelectItem key={type.value} value={type.value}>
+                {type.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
 
-          {filterType === "month" && (
-            <div className="space-y-1.5">
-              <Label className="text-xs">Month</Label>
-              <Select value={month} onValueChange={setMonth}>
-                <SelectTrigger className="w-[140px]">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {MONTHS.map((m, idx) => (
-                    <SelectItem key={m} value={(idx + 1).toString()}>
-                      {m}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          )}
+      {filterType === "month" && (
+        <Select value={month} onValueChange={setMonth}>
+          <SelectTrigger className="h-9 w-[130px] border-primary bg-transparent text-sm">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {MONTHS.map((m, idx) => (
+              <SelectItem key={m} value={(idx + 1).toString()}>
+                {m}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      )}
 
-          {filterType === "range" && (
-            <>
-              <div className="space-y-1.5">
-                <Label className="text-xs">From</Label>
-                <Select value={startMonth} onValueChange={setStartMonth}>
-                  <SelectTrigger className="w-[140px]">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {MONTHS.map((m, idx) => (
-                      <SelectItem key={m} value={(idx + 1).toString()}>
-                        {m}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-1.5">
-                <Label className="text-xs">To</Label>
-                <Select value={endMonth} onValueChange={setEndMonth}>
-                  <SelectTrigger className="w-[140px]">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {MONTHS.map((m, idx) => (
-                      <SelectItem
-                        key={m}
-                        value={(idx + 1).toString()}
-                        disabled={idx + 1 < parseInt(startMonth)}
-                      >
-                        {m}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            </>
-          )}
+      {filterType === "range" && (
+        <>
+          <Select value={startMonth} onValueChange={setStartMonth}>
+            <SelectTrigger className="h-9 w-[120px] border-primary bg-transparent text-sm">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {MONTHS.map((m, idx) => (
+                <SelectItem key={m} value={(idx + 1).toString()}>
+                  {m}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <span className="text-muted-foreground">to</span>
+          <Select value={endMonth} onValueChange={setEndMonth}>
+            <SelectTrigger className="h-9 w-[120px] border-primary bg-transparent text-sm">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {MONTHS.map((m, idx) => (
+                <SelectItem
+                  key={m}
+                  value={(idx + 1).toString()}
+                  disabled={idx + 1 < parseInt(startMonth)}
+                >
+                  {m}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </>
+      )}
 
-          {filterType !== "all" && (
-            <div className="space-y-1.5">
-              <Label className="text-xs">Year</Label>
-              <Select value={year} onValueChange={setYear}>
-                <SelectTrigger className="w-[100px]">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {YEARS.map((y) => (
-                    <SelectItem key={y} value={y.toString()}>
-                      {y}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          )}
-
-          <div className="ml-auto text-sm text-muted-foreground">
-            Showing: <span className="font-medium text-foreground">{getFilterLabel()}</span>
-          </div>
-        </div>
-      </CardContent>
-    </Card>
+      {filterType !== "all" && (
+        <Select value={year} onValueChange={setYear}>
+          <SelectTrigger className="h-9 w-[90px] border-primary bg-transparent text-sm">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {YEARS.map((y) => (
+              <SelectItem key={y} value={y.toString()}>
+                {y}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      )}
+    </div>
   );
 }

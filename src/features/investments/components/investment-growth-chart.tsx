@@ -93,18 +93,23 @@ export function InvestmentGrowthChart({ investments }: InvestmentGrowthChartProp
     };
   });
 
+  // Calculate latest values for summary
+  const latestData = chartData[chartData.length - 1];
+  const latestCapital = latestData?.capital || 0;
+  const latestReturns = latestData?.totalValue || 0;
+
   // If no data, show empty state
   if (chartData.length === 0) {
     return (
       <ModernCard>
         <ModernCardHeader>
-          <ModernCardTitle>Portfolio Growth Timeline</ModernCardTitle>
+          <ModernCardTitle>Portfolio Growth</ModernCardTitle>
           <ModernCardDescription>
             Track your investment growth over time
           </ModernCardDescription>
         </ModernCardHeader>
         <ModernCardContent>
-          <div className="h-[300px] flex items-center justify-center text-muted-foreground">
+          <div className="h-[250px] flex items-center justify-center text-sm text-muted-foreground">
             No investment data available
           </div>
         </ModernCardContent>
@@ -114,55 +119,92 @@ export function InvestmentGrowthChart({ investments }: InvestmentGrowthChartProp
 
   return (
     <ModernCard>
-      <ModernCardHeader>
-        <ModernCardTitle>Portfolio Growth Timeline</ModernCardTitle>
-        <ModernCardDescription>
-          Capital invested vs total returns over time
-        </ModernCardDescription>
+      <ModernCardHeader className="pb-2">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <ModernCardTitle>Portfolio Growth</ModernCardTitle>
+            <ModernCardDescription>
+              Capital vs returns over time
+            </ModernCardDescription>
+          </div>
+          <div className="flex items-center gap-4">
+            <div className="flex items-center gap-1.5">
+              <div className="w-3 h-0.5 bg-[hsl(265_50%_45%)]" />
+              <span className="text-xs text-muted-foreground">Capital</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <div className="w-3 h-0.5 bg-success" />
+              <span className="text-xs text-muted-foreground">Returns</span>
+            </div>
+          </div>
+        </div>
       </ModernCardHeader>
-      <ModernCardContent>
-        <ChartContainer config={chartConfig} className="h-[300px] w-full">
-          <AreaChart data={chartData} margin={{ left: 12, right: 12 }}>
-            <CartesianGrid strokeDasharray="3 3" vertical={false} />
+      {/* Summary Stats */}
+      <div className="grid grid-cols-2 gap-2 sm:gap-4 px-3 sm:px-4 py-2 border-t border-b border-border bg-muted/30">
+        <div>
+          <p className="text-xs text-muted-foreground">Total Capital</p>
+          <p className="text-base sm:text-lg font-semibold">₱{latestCapital.toLocaleString('en-PH', { minimumFractionDigits: 0 })}</p>
+        </div>
+        <div>
+          <p className="text-xs text-muted-foreground">Total Returns</p>
+          <p className="text-base sm:text-lg font-semibold text-success">₱{latestReturns.toLocaleString('en-PH', { minimumFractionDigits: 0 })}</p>
+        </div>
+      </div>
+      <ModernCardContent className="pt-4 px-2 sm:px-4">
+        <ChartContainer config={chartConfig} className="h-[180px] sm:h-[200px] w-full">
+          <AreaChart data={chartData} margin={{ left: 0, right: 8, top: 8, bottom: 0 }}>
+            <defs>
+              <linearGradient id="capitalGradient" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="hsl(265 50% 45%)" stopOpacity={0.3} />
+                <stop offset="100%" stopColor="hsl(265 50% 45%)" stopOpacity={0.05} />
+              </linearGradient>
+              <linearGradient id="returnsGradient" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="var(--success)" stopOpacity={0.3} />
+                <stop offset="100%" stopColor="var(--success)" stopOpacity={0.05} />
+              </linearGradient>
+            </defs>
+            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border)" strokeOpacity={0.5} />
             <XAxis
               dataKey="date"
               tickLine={false}
               axisLine={false}
-              tickMargin={8}
+              tickMargin={4}
+              tick={{ fill: "var(--muted-foreground)", fontSize: 10 }}
             />
             <YAxis
               tickLine={false}
               axisLine={false}
-              tickMargin={8}
+              tickMargin={4}
+              width={50}
+              tick={{ fill: "var(--muted-foreground)", fontSize: 10 }}
               tickFormatter={(value) => {
-                if (value >= 1000) {
-                  return `₱${(value / 1000).toFixed(0)}k`;
-                }
+                if (value >= 1000000) return `₱${(value / 1000000).toFixed(1)}M`;
+                if (value >= 1000) return `₱${(value / 1000).toFixed(0)}k`;
                 return `₱${value}`;
               }}
             />
             <ChartTooltip
-              cursor={false}
+              cursor={{ stroke: "var(--border)", strokeWidth: 1 }}
               content={({ active, payload }) => {
                 if (!active || !payload || !payload.length) return null;
 
                 const data = payload[0].payload;
                 return (
-                  <div className="rounded-lg border bg-background p-3 shadow-md">
-                    <p className="font-semibold mb-2">{data.fullDate}</p>
+                  <div className="rounded-md border border-border bg-card p-3 shadow-card">
+                    <p className="font-semibold text-foreground mb-2">{data.fullDate}</p>
                     <div className="space-y-1 text-sm">
                       <div className="flex justify-between gap-4">
                         <span className="text-muted-foreground">Capital:</span>
-                        <span className="font-medium">₱{data.capital.toLocaleString('en-PH', { minimumFractionDigits: 2 })}</span>
+                        <span className="font-medium">₱{data.capital.toLocaleString('en-PH', { minimumFractionDigits: 0 })}</span>
                       </div>
                       <div className="flex justify-between gap-4">
                         <span className="text-muted-foreground">Returns:</span>
-                        <span className="font-medium">₱{data.totalValue.toLocaleString('en-PH', { minimumFractionDigits: 2 })}</span>
+                        <span className="font-medium">₱{data.totalValue.toLocaleString('en-PH', { minimumFractionDigits: 0 })}</span>
                       </div>
-                      <div className="flex justify-between gap-4 border-t pt-1">
-                        <span className="text-muted-foreground">Net Profit:</span>
-                        <span className={`font-semibold ${data.isProfitable ? 'text-emerald' : 'text-red-500'}`}>
-                          {data.netProfit >= 0 ? '+' : ''}₱{data.netProfit.toLocaleString('en-PH', { minimumFractionDigits: 2 })}
+                      <div className="flex justify-between gap-4 border-t border-border pt-1 mt-1">
+                        <span className="text-muted-foreground">Net:</span>
+                        <span className={`font-semibold ${data.isProfitable ? 'text-success' : 'text-danger'}`}>
+                          {data.netProfit >= 0 ? '+' : ''}₱{data.netProfit.toLocaleString('en-PH', { minimumFractionDigits: 0 })}
                         </span>
                       </div>
                     </div>
@@ -174,16 +216,16 @@ export function InvestmentGrowthChart({ investments }: InvestmentGrowthChartProp
             <Area
               type="monotone"
               dataKey="capital"
-              stroke="hsl(265 50% 25%)"
-              fill="hsl(265 50% 25% / 0.2)"
+              stroke="hsl(265 50% 45%)"
+              fill="url(#capitalGradient)"
               strokeWidth={2}
             />
             {/* Total returns line */}
             <Area
               type="monotone"
               dataKey="totalValue"
-              stroke="hsl(155 70% 50%)"
-              fill="hsl(155 70% 50% / 0.2)"
+              stroke="var(--success)"
+              fill="url(#returnsGradient)"
               strokeWidth={2}
             />
           </AreaChart>

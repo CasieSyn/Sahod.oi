@@ -3,6 +3,7 @@
 import { useActionState, useState, useEffect, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { CurrencyInput } from "@/components/ui/currency-input";
 import { Label } from "@/components/ui/label";
 import { ModernCard, ModernCardContent, ModernCardHeader, ModernCardTitle } from "@/components/ui/modern-card";
 import {
@@ -20,7 +21,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { createQuickDeduction } from "../actions/create-quick-deduction";
-import { Minus } from "lucide-react";
+import { TrendingDown } from "lucide-react";
 import type { PayRecord, Category } from "@/types";
 import { ADDITIONAL_PAY_TYPES } from "../constants/additional-pay";
 
@@ -102,7 +103,15 @@ export function QuickDeductions({ salaryRecords = [], categories = [] }: QuickDe
     <>
       <ModernCard>
         <ModernCardHeader className="pb-3">
-          <ModernCardTitle className="text-base font-medium">Quick Add Deductions</ModernCardTitle>
+          <div className="flex items-start justify-between">
+            <div>
+              <ModernCardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Quick Deductions</ModernCardTitle>
+              <p className="text-sm text-muted-foreground mt-0.5">Add common deductions quickly</p>
+            </div>
+            <div className="rounded-lg bg-danger/10 p-2">
+              <TrendingDown className="size-4 text-danger" />
+            </div>
+          </div>
         </ModernCardHeader>
         <ModernCardContent>
           <div className="flex flex-wrap gap-2">
@@ -113,17 +122,20 @@ export function QuickDeductions({ salaryRecords = [], categories = [] }: QuickDe
                 size="sm"
                 disabled={isPending}
                 onClick={() => openDialog(category)}
-                className="gap-1.5"
-                style={{ borderColor: category.color }}
+                className="gap-1.5 hover:bg-muted/50 transition-colors"
+                style={{ borderColor: `${category.color}40` }}
               >
-                <Minus className="size-3" style={{ color: category.color }} />
-                <span>{category.name}</span>
+                <div className="size-2 rounded-full" style={{ backgroundColor: category.color }} />
+                <span className="text-sm">{category.name}</span>
                 {category.default_amount !== null && category.default_amount !== undefined && (
-                  <span className="text-muted-foreground">₱{category.default_amount.toFixed(2)}</span>
+                  <span className="text-xs text-muted-foreground">₱{category.default_amount.toFixed(0)}</span>
                 )}
               </Button>
             ))}
           </div>
+          {deductionCategories.length === 0 && (
+            <p className="text-sm text-muted-foreground">No deduction categories found. Create one first.</p>
+          )}
           {state?.error && (
             <p className="mt-2 text-sm text-destructive">{state.error}</p>
           )}
@@ -140,16 +152,12 @@ export function QuickDeductions({ salaryRecords = [], categories = [] }: QuickDe
           </DialogHeader>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="deduction-amount">Amount (₱)</Label>
-              <Input
+              <Label htmlFor="deduction-amount">Amount</Label>
+              <CurrencyInput
                 id="deduction-amount"
-                type="number"
-                step="0.01"
-                min="0.01"
                 placeholder="0.00"
                 value={customAmount}
-                onChange={(e) => setCustomAmount(e.target.value)}
-                required
+                onValueChange={setCustomAmount}
               />
             </div>
             <div className="space-y-2">

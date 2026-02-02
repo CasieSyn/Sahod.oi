@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { CurrencyInput } from "@/components/ui/currency-input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -83,13 +84,10 @@ export function RecordAsIncomeDialog({
           <input type="hidden" name="investment_id" value={investment.id} />
 
           <div className="space-y-2">
-            <Label htmlFor="amount">Amount (PHP) *</Label>
-            <Input
+            <Label htmlFor="amount">Amount *</Label>
+            <CurrencyInput
               id="amount"
               name="amount"
-              type="number"
-              step="0.01"
-              min="0.01"
               placeholder="0.00"
               defaultValue={totalReturns > 0 ? totalReturns : ""}
               disabled={pending}

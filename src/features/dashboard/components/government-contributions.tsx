@@ -1,8 +1,8 @@
 "use client";
 
-import { Calculator, Info } from "lucide-react";
-import { ModernCard, ModernCardContent, ModernCardDescription, ModernCardHeader, ModernCardTitle } from "@/components/ui/modern-card";
+import { Calculator } from "lucide-react";
 import type { DashboardStats } from "@/types";
+import { cn } from "@/lib/utils";
 
 interface GovernmentContributionsProps {
   stats: DashboardStats;
@@ -116,6 +116,7 @@ export function GovernmentContributions({ stats }: GovernmentContributionsProps)
   const pagibig = calculatePagIbig(monthlySalary);
 
   const totalEmployee = sss.employee + philhealth.employee + pagibig.employee;
+  const netAfterDeductions = monthlySalary - totalEmployee;
 
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat("en-PH", {
@@ -125,109 +126,81 @@ export function GovernmentContributions({ stats }: GovernmentContributionsProps)
     }).format(amount);
   };
 
+  const contributions = [
+    {
+      name: "SSS",
+      rate: "5%",
+      employee: sss.employee,
+      employer: sss.employer,
+      color: "bg-blue-500",
+    },
+    {
+      name: "PhilHealth",
+      rate: "2.5%",
+      employee: philhealth.employee,
+      employer: philhealth.employer,
+      color: "bg-green-500",
+    },
+    {
+      name: "Pag-IBIG",
+      rate: monthlySalary <= 1500 ? "1%" : "2%",
+      employee: pagibig.employee,
+      employer: pagibig.employer,
+      color: "bg-orange-500",
+    },
+  ];
+
   return (
-    <ModernCard>
-      <ModernCardHeader>
-        <div className="flex items-start justify-between">
-          <div>
-            <ModernCardTitle>Government Contributions</ModernCardTitle>
-            <ModernCardDescription>Based on current 2025 rates</ModernCardDescription>
-          </div>
-          <div className="rounded-lg bg-primary/10 p-2">
-            <Calculator className="size-4 text-primary" />
-          </div>
+    <div className="rounded-md border border-border bg-card shadow-card p-4">
+      {/* Header */}
+      <div className="flex items-start justify-between mb-4">
+        <div>
+          <h3 className="text-sm font-semibold text-foreground">Government Contributions</h3>
+          <p className="text-xs text-muted-foreground">2025 rates</p>
         </div>
-      </ModernCardHeader>
-      <ModernCardContent className="space-y-6">
-        {/* SSS */}
-        <div className="space-y-2">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <h4 className="text-sm font-semibold">SSS</h4>
-              <span className="text-xs text-muted-foreground">(15% total)</span>
-            </div>
-            <span className="text-sm font-bold text-primary">{formatCurrency(totalEmployee)}</span>
-          </div>
-          <div className="grid grid-cols-2 gap-3 text-xs">
-            <div className="rounded-lg bg-muted/50 p-3">
-              <p className="text-muted-foreground mb-1">Employee (5%)</p>
-              <p className="font-semibold">{formatCurrency(sss.employee)}</p>
-            </div>
-            <div className="rounded-lg bg-muted/50 p-3">
-              <p className="text-muted-foreground mb-1">Employer (10%)</p>
-              <p className="font-semibold">{formatCurrency(sss.employer)}</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-1 text-xs text-muted-foreground">
-            <Info className="size-3" />
-            <span>MSC: {formatCurrency(sss.msc)}</span>
-          </div>
+        <div className="rounded-lg bg-primary/10 p-2">
+          <Calculator className="size-4 text-primary" />
         </div>
+      </div>
 
-        {/* PhilHealth */}
-        <div className="space-y-2">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <h4 className="text-sm font-semibold">PhilHealth</h4>
-              <span className="text-xs text-muted-foreground">(5% total)</span>
-            </div>
-            <span className="text-sm font-bold text-primary">{formatCurrency(philhealth.employee)}</span>
-          </div>
-          <div className="grid grid-cols-2 gap-3 text-xs">
-            <div className="rounded-lg bg-muted/50 p-3">
-              <p className="text-muted-foreground mb-1">Employee (2.5%)</p>
-              <p className="font-semibold">{formatCurrency(philhealth.employee)}</p>
-            </div>
-            <div className="rounded-lg bg-muted/50 p-3">
-              <p className="text-muted-foreground mb-1">Employer (2.5%)</p>
-              <p className="font-semibold">{formatCurrency(philhealth.employer)}</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-1 text-xs text-muted-foreground">
-            <Info className="size-3" />
-            <span>Base: {formatCurrency(philhealth.base)} (₱10k-100k range)</span>
-          </div>
-        </div>
+      {/* Total Deduction */}
+      <div className="mb-4">
+        <span className="text-2xl font-bold text-danger">{formatCurrency(totalEmployee)}</span>
+        <p className="text-xs text-muted-foreground">Monthly employee share</p>
+      </div>
 
-        {/* Pag-IBIG */}
-        <div className="space-y-2">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <h4 className="text-sm font-semibold">Pag-IBIG</h4>
-              <span className="text-xs text-muted-foreground">(2-4% total)</span>
+      {/* Breakdown */}
+      <div className="space-y-3">
+        {contributions.map((item) => {
+          const percentage = totalEmployee > 0 ? (item.employee / totalEmployee) * 100 : 0;
+          return (
+            <div key={item.name}>
+              <div className="flex items-center justify-between mb-1">
+                <div className="flex items-center gap-2">
+                  <div className={cn("size-2 rounded-full", item.color)} />
+                  <span className="text-sm font-medium">{item.name}</span>
+                  <span className="text-xs text-muted-foreground">({item.rate})</span>
+                </div>
+                <span className="text-sm font-semibold">{formatCurrency(item.employee)}</span>
+              </div>
+              <div className="h-1.5 w-full rounded-full bg-muted/50 overflow-hidden">
+                <div
+                  className={cn("h-full rounded-full", item.color)}
+                  style={{ width: `${percentage}%` }}
+                />
+              </div>
             </div>
-            <span className="text-sm font-bold text-primary">{formatCurrency(pagibig.employee)}</span>
-          </div>
-          <div className="grid grid-cols-2 gap-3 text-xs">
-            <div className="rounded-lg bg-muted/50 p-3">
-              <p className="text-muted-foreground mb-1">Employee ({monthlySalary <= 1500 ? '1%' : '2%'})</p>
-              <p className="font-semibold">{formatCurrency(pagibig.employee)}</p>
-            </div>
-            <div className="rounded-lg bg-muted/50 p-3">
-              <p className="text-muted-foreground mb-1">Employer (2%)</p>
-              <p className="font-semibold">{formatCurrency(pagibig.employer)}</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-1 text-xs text-muted-foreground">
-            <Info className="size-3" />
-            <span>MFS: {formatCurrency(pagibig.base)} (₱10k max)</span>
-          </div>
-        </div>
+          );
+        })}
+      </div>
 
-        {/* Total Summary */}
-        <div className="border-t pt-4">
-          <div className="flex items-center justify-between mb-3">
-            <span className="text-sm font-semibold">Total Monthly Deductions</span>
-            <span className="text-lg font-bold text-destructive">{formatCurrency(totalEmployee)}</span>
-          </div>
-          <div className="rounded-lg bg-emerald/5 border border-emerald/20 p-3">
-            <div className="flex items-center justify-between text-sm">
-              <span className="text-muted-foreground">Net Pay After Deductions</span>
-              <span className="font-bold text-emerald">{formatCurrency(monthlySalary - totalEmployee)}</span>
-            </div>
-          </div>
+      {/* Net Summary */}
+      <div className="mt-4 pt-3 border-t border-border">
+        <div className="flex items-center justify-between">
+          <span className="text-sm text-muted-foreground">Net after deductions</span>
+          <span className="text-sm font-bold text-success">{formatCurrency(netAfterDeductions)}</span>
         </div>
-      </ModernCardContent>
-    </ModernCard>
+      </div>
+    </div>
   );
 }

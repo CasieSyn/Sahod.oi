@@ -4,7 +4,9 @@ import { Header } from "@/components/layout/header";
 import { ModernCard, ModernCardContent } from "@/components/ui/modern-card";
 import { BudgetOverview } from "@/features/budget/components/budget-overview";
 import { BudgetSettings } from "@/features/budget/components/budget-settings";
+import { SavingsCardsSection } from "@/features/budget/components/savings-cards-section";
 import { DateFilter } from "@/features/dashboard/components/date-filter";
+import { getSavingsCards } from "@/features/budget/actions/manage-savings-cards";
 import type { Budget, BudgetCategory, BudgetCategoryLink, BudgetStats, PayRecord } from "@/types";
 
 interface SearchParams {
@@ -244,7 +246,10 @@ export default async function BudgetPage({
   searchParams: Promise<SearchParams>;
 }) {
   const params = await searchParams;
-  const data = await getBudgetData(params);
+  const [data, savingsCards] = await Promise.all([
+    getBudgetData(params),
+    getSavingsCards(),
+  ]);
 
   if (!data) {
     return (
@@ -263,22 +268,50 @@ export default async function BudgetPage({
   }
 
   return (
-    <div className="flex-1 bg-gradient-to-br from-emerald-light/20 via-background to-navy-light/20">
+    <div className="flex-1 bg-background">
       <Header title="Budget" />
-      <div className="flex-1 space-y-6 p-6 lg:p-10">
-        {/* Header with settings and filter */}
+      <div className="flex-1 space-y-6 p-6 lg:p-8">
+        {/* Page Header */}
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <ModernCard className="flex-1">
-            <ModernCardContent className="py-4">
-              <div className="text-sm text-muted-foreground">Net Pay</div>
-              <div className="text-2xl font-bold">{formatCurrency(data.stats.netPay)}</div>
-              <div className="text-xs text-muted-foreground">{data.periodLabel}</div>
-            </ModernCardContent>
-          </ModernCard>
+          <div>
+            <h1 className="text-xl font-semibold text-foreground">Budget</h1>
+            <p className="text-sm text-muted-foreground mt-0.5">
+              Track your spending with the 50/30/20 rule
+            </p>
+          </div>
           <div className="flex items-center gap-2">
             <BudgetSettings budget={data.budget} />
           </div>
         </div>
+
+        {/* Net Pay Card */}
+        <ModernCard>
+          <ModernCardContent className="py-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1">Net Pay</p>
+                <p className="text-2xl font-bold text-foreground">{formatCurrency(data.stats.netPay)}</p>
+                <p className="text-xs text-muted-foreground mt-0.5">{data.periodLabel}</p>
+              </div>
+              <div className="text-right text-sm">
+                <div className="flex items-center gap-4">
+                  <div>
+                    <p className="text-xs text-muted-foreground">Needs</p>
+                    <p className="font-medium">{data.budget.needs_percentage}%</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-muted-foreground">Wants</p>
+                    <p className="font-medium">{data.budget.wants_percentage}%</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-muted-foreground">Savings</p>
+                    <p className="font-medium">{data.budget.savings_percentage}%</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </ModernCardContent>
+        </ModernCard>
 
         {/* Date Filter */}
         <DateFilter />
@@ -290,6 +323,9 @@ export default async function BudgetPage({
           categories={data.categories}
           subCategorySpending={data.subCategorySpending}
         />
+
+        {/* Savings Cards Section */}
+        <SavingsCardsSection cards={savingsCards} />
       </div>
     </div>
   );

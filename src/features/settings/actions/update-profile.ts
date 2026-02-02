@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 
 const ProfileSchema = z.object({
   full_name: z.string().min(1, "Name is required").max(100),
+  avatar_url: z.string().url().nullable().optional(),
 });
 
 export async function updateProfile(
@@ -24,8 +25,10 @@ export async function updateProfile(
     redirect("/login");
   }
 
+  const avatarUrlValue = formData.get("avatar_url") as string;
   const rawData = {
     full_name: formData.get("full_name") as string,
+    avatar_url: avatarUrlValue === "" ? null : avatarUrlValue || null,
   };
 
   const validatedFields = ProfileSchema.safeParse(rawData);
@@ -38,6 +41,7 @@ export async function updateProfile(
   const { error } = await supabase.from("profiles").upsert({
     id: user.id,
     full_name: validatedFields.data.full_name,
+    avatar_url: validatedFields.data.avatar_url,
     updated_at: new Date().toISOString(),
   });
 
@@ -46,5 +50,6 @@ export async function updateProfile(
   }
 
   revalidatePath("/settings");
+  revalidatePath("/");
   return { success: true };
 }

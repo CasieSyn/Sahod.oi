@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { Header } from "@/components/layout/header";
 import { RemindersList } from "@/features/reminders/components/reminders-list";
 import { getRemindersWithInvestments } from "@/features/reminders/actions/manage-reminders";
 import { getParentInvestments } from "@/features/investments/actions/manage-investments";
@@ -15,19 +16,13 @@ export default async function RemindersPage() {
   ]);
 
   return (
-    <div className="flex flex-col gap-4 p-4 sm:p-6 lg:p-10">
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold">Reminders</h1>
-          <p className="text-muted-foreground mt-1">
-            Never miss important salary and payroll dates
-          </p>
-        </div>
+    <div className="flex-1 bg-background">
+      <Header title="Reminders" />
+      <div className="flex-1 space-y-4 sm:space-y-6 p-4 sm:p-6 lg:p-8">
+        <Suspense fallback={<div>Loading...</div>}>
+          <RemindersList initialReminders={reminders} parentInvestments={parentInvestments} />
+        </Suspense>
       </div>
-
-      <Suspense fallback={<div>Loading...</div>}>
-        <RemindersList initialReminders={reminders} parentInvestments={parentInvestments} />
-      </Suspense>
     </div>
   );
 }

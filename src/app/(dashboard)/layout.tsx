@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/layout/app-sidebar";
+import type { Profile } from "@/types";
 
 export default async function DashboardLayout({
   children,
@@ -18,9 +19,16 @@ export default async function DashboardLayout({
     redirect("/login");
   }
 
+  // Fetch user profile for sidebar
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("*")
+    .eq("id", user.id)
+    .single();
+
   return (
     <SidebarProvider>
-      <AppSidebar user={user} />
+      <AppSidebar user={user} profile={profile as Profile | null} />
       <SidebarInset>{children}</SidebarInset>
     </SidebarProvider>
   );

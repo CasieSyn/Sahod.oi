@@ -4,6 +4,7 @@ import { useActionState, useEffect, useState, useRef } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { CurrencyInput } from "@/components/ui/currency-input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -165,15 +166,12 @@ export function InvestmentForm({ investment, parentInvestments = [], onSuccess, 
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-4">
+      <div className={isParentInvestment ? "grid grid-cols-2 gap-4" : ""}>
         <div className="space-y-2">
-          <Label htmlFor="amount">Amount (₱) *</Label>
-          <Input
+          <Label htmlFor="amount">{isParentInvestment ? "Amount *" : "Amount Received *"}</Label>
+          <CurrencyInput
             id="amount"
             name="amount"
-            type="number"
-            step="0.01"
-            min="0"
             placeholder="0.00"
             defaultValue={investment?.amount}
             disabled={pending}
@@ -183,21 +181,21 @@ export function InvestmentForm({ investment, parentInvestments = [], onSuccess, 
           {fieldErrors.amount && <p className="text-sm text-destructive">{fieldErrors.amount}</p>}
         </div>
 
-        <div className="space-y-2">
-          <Label htmlFor="current_value">Current Value (₱)</Label>
-          <Input
-            id="current_value"
-            name="current_value"
-            type="number"
-            step="0.01"
-            min="0"
-            placeholder="0.00"
-            defaultValue={investment?.current_value || ""}
-            disabled={pending}
-            className={fieldErrors.current_value ? "border-destructive" : ""}
-          />
-          <p className="text-xs text-muted-foreground">Leave empty if same as amount</p>
-        </div>
+        {/* Current Value - only for parent/standalone investments */}
+        {isParentInvestment && (
+          <div className="space-y-2">
+            <Label htmlFor="current_value">Current Value</Label>
+            <CurrencyInput
+              id="current_value"
+              name="current_value"
+              placeholder="0.00"
+              defaultValue={investment?.current_value || ""}
+              disabled={pending}
+              className={fieldErrors.current_value ? "border-destructive" : ""}
+            />
+            <p className="text-xs text-muted-foreground">For tracking value changes over time</p>
+          </div>
+        )}
       </div>
 
       <div className="grid grid-cols-2 gap-4">

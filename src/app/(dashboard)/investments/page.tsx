@@ -22,9 +22,9 @@ export default async function InvestmentsPage() {
   );
 
   return (
-    <div className="flex-1 bg-gradient-to-br from-emerald-light/20 via-background to-navy-light/20">
+    <div className="flex-1 bg-background">
       <Header title="Investments" />
-      <div className="flex-1 space-y-6 p-6 lg:p-10">
+      <div className="flex-1 space-y-4 sm:space-y-6 p-4 sm:p-6 lg:p-8">
         <InvestmentsList investments={investments} stats={stats} remindersMap={remindersMap} categories={categories} />
       </div>
     </div>

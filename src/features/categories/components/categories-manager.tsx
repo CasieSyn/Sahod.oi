@@ -4,6 +4,7 @@ import { useState, useActionState } from "react";
 import { Plus, Pencil, Trash2, MoreHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { CurrencyInput } from "@/components/ui/currency-input";
 import { Label } from "@/components/ui/label";
 import {
   ModernCard,
@@ -319,12 +320,9 @@ function CategoryDialog({
 
         <div className="space-y-2">
           <Label htmlFor="default_amount">Default Amount (Optional)</Label>
-          <Input
+          <CurrencyInput
             id="default_amount"
             name="default_amount"
-            type="number"
-            step="0.01"
-            min="0"
             placeholder="0.00"
             defaultValue={category?.default_amount !== null && category?.default_amount !== undefined ? category.default_amount : ""}
           />

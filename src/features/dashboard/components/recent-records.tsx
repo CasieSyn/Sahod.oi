@@ -1,15 +1,10 @@
+"use client";
+
 import Link from "next/link";
 import { format } from "date-fns";
-import { ArrowRight, TrendingDown, TrendingUp } from "lucide-react";
-import {
-  ModernCard,
-  ModernCardContent,
-  ModernCardDescription,
-  ModernCardHeader,
-  ModernCardTitle,
-} from "@/components/ui/modern-card";
+import { ArrowRight, TrendingDown, TrendingUp, Receipt } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
 import type { PayRecord } from "@/types";
 
 interface RecentRecordsProps {
@@ -21,85 +16,140 @@ export function RecentRecords({ records }: RecentRecordsProps) {
     return new Intl.NumberFormat("en-PH", {
       style: "currency",
       currency: "PHP",
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 0,
     }).format(amount);
   };
 
   return (
-    <ModernCard>
-      <ModernCardHeader className="flex flex-row items-center justify-between">
-        <div>
-          <ModernCardTitle>Recent Records</ModernCardTitle>
-          <ModernCardDescription>Your latest pay records</ModernCardDescription>
+    <div className="rounded-md border border-border bg-card shadow-card overflow-hidden">
+      {/* Header */}
+      <div className="flex items-center justify-between p-4 border-b border-border">
+        <div className="flex items-center gap-3">
+          <div className="rounded-lg bg-primary/10 p-2">
+            <Receipt className="size-4 text-primary" />
+          </div>
+          <div>
+            <h3 className="text-sm font-semibold text-foreground">Recent Transactions</h3>
+            <p className="text-xs text-muted-foreground">Latest pay records</p>
+          </div>
         </div>
-        <Button variant="ghost" size="sm" asChild>
-          <Link href="/records">
-            View all
-            <ArrowRight className="ml-2 size-4" />
+        <Button variant="ghost" size="sm" asChild className="text-primary hover:text-primary hover:bg-primary/10">
+          <Link href="/records" className="flex items-center gap-1.5">
+            View All
+            <ArrowRight className="size-4" />
           </Link>
         </Button>
-      </ModernCardHeader>
-      <ModernCardContent>
-        {records.length === 0 ? (
-          <div className="flex h-[200px] items-center justify-center">
-            <p className="text-muted-foreground">No records yet</p>
+      </div>
+
+      {/* Table */}
+      {records.length === 0 ? (
+        <div className="flex flex-col items-center justify-center py-12 px-4">
+          <div className="rounded-full bg-muted p-3 mb-3">
+            <Receipt className="size-6 text-muted-foreground" />
           </div>
-        ) : (
-          <div className="space-y-4">
-            {records.map((record) => (
-              <div
-                key={record.id}
-                className="flex items-center justify-between gap-4"
-              >
-                <div className="flex items-center gap-3">
-                  <div
-                    className={`flex size-10 items-center justify-center rounded-full ${
-                      record.type === "income"
-                        ? "bg-green-100 text-green-600 dark:bg-green-950 dark:text-green-400"
-                        : "bg-red-100 text-red-600 dark:bg-red-950 dark:text-red-400"
-                    }`}
-                  >
-                    {record.type === "income" ? (
-                      <TrendingUp className="size-5" />
-                    ) : (
-                      <TrendingDown className="size-5" />
+          <p className="text-sm font-medium text-foreground">No records yet</p>
+          <p className="text-xs text-muted-foreground mt-1">Start by adding your first pay record</p>
+          <Button asChild size="sm" className="mt-4">
+            <Link href="/records/new">Add Record</Link>
+          </Button>
+        </div>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full">
+            <thead>
+              <tr className="border-b border-border bg-muted/30">
+                <th className="text-left text-xs font-medium text-muted-foreground uppercase tracking-wider px-4 py-3">
+                  Description
+                </th>
+                <th className="text-left text-xs font-medium text-muted-foreground uppercase tracking-wider px-4 py-3 hidden sm:table-cell">
+                  Category
+                </th>
+                <th className="text-left text-xs font-medium text-muted-foreground uppercase tracking-wider px-4 py-3 hidden md:table-cell">
+                  Date
+                </th>
+                <th className="text-right text-xs font-medium text-muted-foreground uppercase tracking-wider px-4 py-3">
+                  Amount
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {records.map((record) => (
+                <tr
+                  key={record.id}
+                  className="hover:bg-muted/30 transition-colors"
+                >
+                  {/* Description */}
+                  <td className="px-4 py-3">
+                    <div className="flex items-center gap-3">
+                      <div
+                        className={cn(
+                          "flex size-8 items-center justify-center rounded-full flex-shrink-0",
+                          record.type === "income"
+                            ? "bg-success/10 text-success"
+                            : "bg-danger/10 text-danger"
+                        )}
+                      >
+                        {record.type === "income" ? (
+                          <TrendingUp className="size-4" />
+                        ) : (
+                          <TrendingDown className="size-4" />
+                        )}
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-sm font-medium text-foreground truncate">
+                          {record.description || record.category?.name || "Unnamed"}
+                        </p>
+                        <p className="text-xs text-muted-foreground sm:hidden">
+                          {record.category?.name}
+                        </p>
+                      </div>
+                    </div>
+                  </td>
+
+                  {/* Category */}
+                  <td className="px-4 py-3 hidden sm:table-cell">
+                    {record.category && (
+                      <span
+                        className="inline-flex items-center px-2 py-1 rounded-md text-xs font-medium"
+                        style={{
+                          backgroundColor: `${record.category.color}15`,
+                          color: record.category.color,
+                        }}
+                      >
+                        {record.category.name}
+                      </span>
                     )}
-                  </div>
-                  <div>
-                    <p className="font-medium">
-                      {record.description || record.category?.name || "Unnamed"}
-                    </p>
-                    <p className="text-sm text-muted-foreground">
+                  </td>
+
+                  {/* Date */}
+                  <td className="px-4 py-3 hidden md:table-cell">
+                    <span className="text-sm text-muted-foreground">
                       {format(new Date(record.date), "MMM d, yyyy")}
-                    </p>
-                  </div>
-                </div>
-                <div className="text-right">
-                  <p
-                    className={`font-semibold ${
-                      record.type === "income" ? "text-green-600" : "text-red-600"
-                    }`}
-                  >
-                    {record.type === "income" ? "+" : "-"}
-                    {formatCurrency(record.amount)}
-                  </p>
-                  {record.category && (
-                    <Badge
-                      variant="secondary"
-                      className="mt-1"
-                      style={{
-                        backgroundColor: `${record.category.color}20`,
-                        color: record.category.color,
-                      }}
+                    </span>
+                  </td>
+
+                  {/* Amount */}
+                  <td className="px-4 py-3 text-right">
+                    <span
+                      className={cn(
+                        "text-sm font-semibold",
+                        record.type === "income" ? "text-success" : "text-danger"
+                      )}
                     >
-                      {record.category.name}
-                    </Badge>
-                  )}
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </ModernCardContent>
-    </ModernCard>
+                      {record.type === "income" ? "+" : "-"}
+                      {formatCurrency(record.amount)}
+                    </span>
+                    <p className="text-xs text-muted-foreground md:hidden mt-0.5">
+                      {format(new Date(record.date), "MMM d")}
+                    </p>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
   );
 }

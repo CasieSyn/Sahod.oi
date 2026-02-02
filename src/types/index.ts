@@ -233,3 +233,23 @@ export interface InvestmentStats {
     count: number;
   }[];
 }
+
+// Savings Card types
+export interface SavingsCard {
+  id: string;
+  user_id: string;
+  title: string;
+  current_amount: number;
+  target_amount: number | null;
+  color: string;
+  display_order: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface SavingsCardFormData {
+  title: string;
+  current_amount: number;
+  target_amount: number | null;
+  color: string;
+}

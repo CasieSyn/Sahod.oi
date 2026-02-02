@@ -47,7 +47,7 @@ export function InvestmentReturnsChart({ investments }: InvestmentReturnsChartPr
     const isProfitable = totalReturns > capital;
 
     return {
-      name: inv.name.length > 20 ? inv.name.substring(0, 20) + "..." : inv.name,
+      name: inv.name.length > 15 ? inv.name.substring(0, 15) + "..." : inv.name,
       fullName: inv.name,
       capital,
       returns: totalReturns,
@@ -56,60 +56,79 @@ export function InvestmentReturnsChart({ investments }: InvestmentReturnsChartPr
     };
   });
 
+  // Calculate totals for summary
+  const totalCapital = chartData.reduce((sum, d) => sum + d.capital, 0);
+  const totalReturns = chartData.reduce((sum, d) => sum + d.returns, 0);
+  const totalNetProfit = totalReturns - totalCapital;
+  const isOverallProfitable = totalNetProfit > 0;
+
   return (
     <ModernCard>
-      <ModernCardHeader>
-        <ModernCardTitle>Investment Returns Overview</ModernCardTitle>
-        <ModernCardDescription>
-          Total returns per investment (Green = profitable, Red = below/equal to capital)
-        </ModernCardDescription>
+      <ModernCardHeader className="pb-2">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <ModernCardTitle>Returns Overview</ModernCardTitle>
+            <ModernCardDescription>
+              Total returns per investment
+            </ModernCardDescription>
+          </div>
+          <div className="text-left sm:text-right">
+            <p className="text-xs text-muted-foreground">Net Profit</p>
+            <p className={`text-base sm:text-lg font-bold ${isOverallProfitable ? 'text-success' : 'text-danger'}`}>
+              {totalNetProfit >= 0 ? '+' : ''}₱{totalNetProfit.toLocaleString('en-PH', { minimumFractionDigits: 0 })}
+            </p>
+          </div>
+        </div>
       </ModernCardHeader>
-      <ModernCardContent>
-        <ChartContainer config={chartConfig} className="h-[300px] w-full">
-          <BarChart data={chartData} margin={{ left: 12, right: 12, top: 12, bottom: 12 }}>
-            <CartesianGrid strokeDasharray="3 3" vertical={false} />
+      <ModernCardContent className="pt-2 px-2 sm:px-4">
+        <ChartContainer config={chartConfig} className="h-[220px] sm:h-[250px] w-full">
+          <BarChart data={chartData} margin={{ left: 0, right: 8, top: 8, bottom: 0 }}>
+            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border)" strokeOpacity={0.5} />
             <XAxis
               dataKey="name"
               tickLine={false}
               axisLine={false}
-              tickMargin={8}
+              tickMargin={4}
               angle={-45}
               textAnchor="end"
-              height={80}
+              height={60}
+              tick={{ fill: "var(--muted-foreground)", fontSize: 10 }}
+              interval={0}
             />
             <YAxis
               tickLine={false}
               axisLine={false}
-              tickMargin={8}
+              tickMargin={4}
+              width={50}
+              tick={{ fill: "var(--muted-foreground)", fontSize: 10 }}
               tickFormatter={(value) => {
-                if (value >= 1000) {
-                  return `₱${(value / 1000).toFixed(0)}k`;
-                }
+                if (value >= 1000000) return `₱${(value / 1000000).toFixed(1)}M`;
+                if (value >= 1000) return `₱${(value / 1000).toFixed(0)}k`;
                 return `₱${value}`;
               }}
             />
             <ChartTooltip
-              cursor={false}
+              cursor={{ fill: "var(--muted)", opacity: 0.2 }}
               content={({ active, payload }) => {
                 if (!active || !payload || !payload.length) return null;
 
                 const data = payload[0].payload;
                 return (
-                  <div className="rounded-lg border bg-background p-3 shadow-md">
-                    <p className="font-semibold mb-2">{data.fullName}</p>
+                  <div className="rounded-md border border-border bg-card p-3 shadow-card">
+                    <p className="font-semibold text-foreground mb-2">{data.fullName}</p>
                     <div className="space-y-1 text-sm">
                       <div className="flex justify-between gap-4">
                         <span className="text-muted-foreground">Capital:</span>
-                        <span className="font-medium">₱{data.capital.toLocaleString('en-PH', { minimumFractionDigits: 2 })}</span>
+                        <span className="font-medium">₱{data.capital.toLocaleString('en-PH', { minimumFractionDigits: 0 })}</span>
                       </div>
                       <div className="flex justify-between gap-4">
                         <span className="text-muted-foreground">Returns:</span>
-                        <span className="font-medium">₱{data.returns.toLocaleString('en-PH', { minimumFractionDigits: 2 })}</span>
+                        <span className="font-medium">₱{data.returns.toLocaleString('en-PH', { minimumFractionDigits: 0 })}</span>
                       </div>
-                      <div className="flex justify-between gap-4 border-t pt-1">
+                      <div className="flex justify-between gap-4 border-t border-border pt-1 mt-1">
                         <span className="text-muted-foreground">Net:</span>
-                        <span className={`font-semibold ${data.isProfitable ? 'text-emerald' : 'text-red-500'}`}>
-                          {data.netProfit >= 0 ? '+' : ''}₱{data.netProfit.toLocaleString('en-PH', { minimumFractionDigits: 2 })}
+                        <span className={`font-semibold ${data.isProfitable ? 'text-success' : 'text-danger'}`}>
+                          {data.netProfit >= 0 ? '+' : ''}₱{data.netProfit.toLocaleString('en-PH', { minimumFractionDigits: 0 })}
                         </span>
                       </div>
                     </div>
@@ -117,11 +136,11 @@ export function InvestmentReturnsChart({ investments }: InvestmentReturnsChartPr
                 );
               }}
             />
-            <Bar dataKey="returns" radius={[8, 8, 0, 0]}>
+            <Bar dataKey="returns" radius={[4, 4, 0, 0]}>
               {chartData.map((entry, index) => (
                 <Cell
                   key={`cell-${index}`}
-                  fill={entry.isProfitable ? "hsl(155 70% 50%)" : "hsl(25 95% 53%)"}
+                  fill={entry.isProfitable ? "var(--success)" : "var(--warning)"}
                 />
               ))}
             </Bar>

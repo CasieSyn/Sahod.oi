@@ -267,12 +267,14 @@ export function RecordsTable({ records, categories }: RecordsTableProps) {
 
   if (records.length === 0) {
     return (
-      <div className="flex h-[400px] items-center justify-center rounded-lg border border-dashed">
-        <div className="text-center">
-          <p className="text-lg font-medium">No records found</p>
-          <p className="text-sm text-muted-foreground">
-            Add your first pay record to get started.
-          </p>
+      <div className="rounded-md border border-border bg-card shadow-card">
+        <div className="flex h-[300px] items-center justify-center">
+          <div className="text-center">
+            <p className="text-lg font-semibold text-foreground">No records found</p>
+            <p className="text-sm text-muted-foreground mt-1">
+              Add your first pay record to get started.
+            </p>
+          </div>
         </div>
       </div>
     );
@@ -280,91 +282,105 @@ export function RecordsTable({ records, categories }: RecordsTableProps) {
 
   return (
     <>
-      {/* Filters Section */}
-      <div className="space-y-4 mb-4">
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="flex items-center gap-2">
-            <Filter className="size-4 text-muted-foreground" />
-            <span className="text-sm font-medium">Filters:</span>
-          </div>
+      {/* Filters & Summary Card */}
+      <div className="rounded-md border border-border bg-card shadow-card mb-6">
+        {/* Filters Header */}
+        <div className="p-4 border-b border-border">
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="flex items-center gap-2">
+              <Filter className="size-4 text-muted-foreground" />
+              <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Filters</span>
+            </div>
 
-          {/* Search */}
-          <div className="relative">
-            <Input
-              placeholder="Search records..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-48 h-9 text-sm"
-            />
-            {searchQuery && (
-              <button
-                onClick={() => setSearchQuery("")}
-                className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-              >
-                <X className="size-3" />
-              </button>
+            {/* Search */}
+            <div className="relative flex-1 min-w-[180px] max-w-[280px]">
+              <Input
+                placeholder="Search records..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="h-9 text-sm pl-3 pr-8"
+              />
+              {searchQuery && (
+                <button
+                  onClick={() => setSearchQuery("")}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                >
+                  <X className="size-3.5" />
+                </button>
+              )}
+            </div>
+
+            {/* Category Filter */}
+            <Select value={categoryFilter} onValueChange={setCategoryFilter}>
+              <SelectTrigger className="w-[160px] h-9 text-sm">
+                <SelectValue placeholder="Category" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Categories</SelectItem>
+                {categories.map((cat) => (
+                  <SelectItem key={cat.id} value={cat.id}>
+                    <div className="flex items-center gap-2">
+                      <div className="size-2 rounded-full" style={{ backgroundColor: cat.color }} />
+                      {cat.name}
+                    </div>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+
+            {/* Date Range Filter */}
+            <Select value={dateRangeFilter} onValueChange={(v) => setDateRangeFilter(v as DateRangeFilter)}>
+              <SelectTrigger className="w-[150px] h-9 text-sm">
+                <Calendar className="size-3.5 mr-1.5 text-muted-foreground" />
+                <SelectValue placeholder="Date Range" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Time</SelectItem>
+                <SelectItem value="this_month">This Month</SelectItem>
+                <SelectItem value="last_3_months">Last 3 Months</SelectItem>
+                <SelectItem value="last_6_months">Last 6 Months</SelectItem>
+                <SelectItem value="this_year">This Year</SelectItem>
+              </SelectContent>
+            </Select>
+
+            {/* Clear Filters */}
+            {hasActiveFilters && (
+              <Button variant="ghost" size="sm" onClick={clearFilters} className="h-9 text-sm text-muted-foreground hover:text-foreground">
+                <X className="size-3.5 mr-1" />
+                Clear
+              </Button>
             )}
           </div>
-
-          {/* Category Filter */}
-          <Select value={categoryFilter} onValueChange={setCategoryFilter}>
-            <SelectTrigger className="w-40 h-9 text-sm">
-              <SelectValue placeholder="Category" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Categories</SelectItem>
-              {categories.map((cat) => (
-                <SelectItem key={cat.id} value={cat.id}>
-                  <div className="flex items-center gap-2">
-                    <div className="size-2 rounded-full" style={{ backgroundColor: cat.color }} />
-                    {cat.name}
-                  </div>
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-
-          {/* Date Range Filter */}
-          <Select value={dateRangeFilter} onValueChange={(v) => setDateRangeFilter(v as DateRangeFilter)}>
-            <SelectTrigger className="w-40 h-9 text-sm">
-              <Calendar className="size-3 mr-1" />
-              <SelectValue placeholder="Date Range" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Time</SelectItem>
-              <SelectItem value="this_month">This Month</SelectItem>
-              <SelectItem value="last_3_months">Last 3 Months</SelectItem>
-              <SelectItem value="last_6_months">Last 6 Months</SelectItem>
-              <SelectItem value="this_year">This Year</SelectItem>
-            </SelectContent>
-          </Select>
-
-          {/* Clear Filters */}
-          {hasActiveFilters && (
-            <Button variant="ghost" size="sm" onClick={clearFilters} className="h-9 text-sm">
-              <X className="size-3 mr-1" />
-              Clear
-            </Button>
-          )}
         </div>
 
         {/* Summary Stats */}
-        <div className="rounded-lg border bg-emerald/5 p-4">
-          <p className="text-xs text-muted-foreground mb-1">Total Income</p>
-          <p className="text-2xl font-semibold text-emerald">
-            +{formatCurrency(totalIncome)}
-          </p>
+        <div className="p-4 bg-muted/30">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1">Total Income</p>
+              <p className="text-2xl font-bold text-success">
+                +{formatCurrency(totalIncome)}
+              </p>
+            </div>
+            <div className="text-right">
+              <p className="text-xs text-muted-foreground">
+                {monthGroups.length} month{monthGroups.length !== 1 ? 's' : ''} • {monthGroups.reduce((sum, g) => sum + g.records.length, 0)} records
+              </p>
+            </div>
+          </div>
         </div>
       </div>
 
       {/* Monthly Grouped Records */}
       {monthGroups.length === 0 ? (
-        <div className="flex h-[200px] items-center justify-center rounded-lg border border-dashed">
-          <div className="text-center">
-            <p className="text-lg font-medium">No records match your filters</p>
-            <p className="text-sm text-muted-foreground">
-              Try adjusting your filter criteria
-            </p>
+        <div className="rounded-md border border-border bg-card shadow-card">
+          <div className="flex h-[200px] items-center justify-center">
+            <div className="text-center">
+              <p className="text-lg font-semibold text-foreground">No records match your filters</p>
+              <p className="text-sm text-muted-foreground mt-1">
+                Try adjusting your filter criteria
+              </p>
+            </div>
           </div>
         </div>
       ) : (
@@ -373,26 +389,28 @@ export function RecordsTable({ records, categories }: RecordsTableProps) {
             const isMonthExpanded = !expandedMonths.has(monthGroup.monthKey);
 
             return (
-              <div key={monthGroup.monthKey} className="rounded-lg border overflow-hidden">
+              <div key={monthGroup.monthKey} className="rounded-md border border-border bg-card shadow-card overflow-hidden">
                 {/* Month Header */}
                 <button
                   onClick={() => toggleMonthExpanded(monthGroup.monthKey)}
-                  className="w-full flex items-center justify-between p-4 bg-muted/50 hover:bg-muted/70 transition-colors"
+                  className="w-full flex items-center justify-between p-4 bg-muted/40 hover:bg-muted/60 transition-colors border-b border-border"
                 >
                   <div className="flex items-center gap-3">
-                    {isMonthExpanded ? (
-                      <ChevronDown className="size-5" />
-                    ) : (
-                      <ChevronRight className="size-5" />
-                    )}
-                    <span className="font-semibold text-lg">{monthGroup.monthLabel}</span>
-                    <Badge variant="secondary" className="text-xs">
-                      {monthGroup.records.length} records
+                    <div className="size-7 rounded-md bg-primary/10 flex items-center justify-center">
+                      {isMonthExpanded ? (
+                        <ChevronDown className="size-4 text-primary" />
+                      ) : (
+                        <ChevronRight className="size-4 text-primary" />
+                      )}
+                    </div>
+                    <span className="font-semibold text-foreground">{monthGroup.monthLabel}</span>
+                    <Badge variant="secondary" className="text-xs font-medium">
+                      {monthGroup.records.length} record{monthGroup.records.length !== 1 ? 's' : ''}
                     </Badge>
                   </div>
-                  <div className="text-right">
-                    <span className="text-muted-foreground mr-2">Total:</span>
-                    <span className="font-semibold text-emerald">+{formatCurrency(monthGroup.totalIncome)}</span>
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm text-muted-foreground">Total:</span>
+                    <span className="font-bold text-success">+{formatCurrency(monthGroup.totalIncome)}</span>
                   </div>
                 </button>
 
@@ -400,12 +418,12 @@ export function RecordsTable({ records, categories }: RecordsTableProps) {
                 {isMonthExpanded && (
                   <Table>
                     <TableHeader>
-                      <TableRow>
-                        <TableHead>Type</TableHead>
-                        <TableHead>Description</TableHead>
-                        <TableHead>Category</TableHead>
-                        <TableHead>Date</TableHead>
-                        <TableHead className="text-right">Amount</TableHead>
+                      <TableRow className="bg-muted/20 hover:bg-muted/20">
+                        <TableHead className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Type</TableHead>
+                        <TableHead className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Description</TableHead>
+                        <TableHead className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Category</TableHead>
+                        <TableHead className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Date</TableHead>
+                        <TableHead className="text-xs font-semibold uppercase tracking-wider text-muted-foreground text-right">Amount</TableHead>
                         <TableHead className="w-[50px]"></TableHead>
                       </TableRow>
                     </TableHeader>

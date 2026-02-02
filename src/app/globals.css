@@ -1,3 +1,6 @@
+/* Roboto font for NobleUI theme - must be first */
+@import url('https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700;900&display=swap');
+
 @import "tailwindcss";
 @import "tw-animate-css";
 
@@ -6,7 +9,7 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
+  --font-sans: "Roboto", system-ui, sans-serif;
   --font-mono: var(--font-geist-mono);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
@@ -49,125 +52,156 @@
   --color-navy-light: var(--navy-light);
   --color-emerald: var(--emerald);
   --color-emerald-light: var(--emerald-light);
+  /* NobleUI specific */
+  --color-text-muted: var(--text-muted);
+  --color-info: var(--info);
+  --color-warning: var(--warning);
+  --color-success: var(--success);
+  --color-danger: var(--danger);
 }
 
 :root {
-  /* Brand Colors */
-  --navy: oklch(0.27 0.07 265);
-  --navy-light: oklch(0.35 0.06 265);
-  --emerald: oklch(0.72 0.17 155);
-  --emerald-light: oklch(0.92 0.05 155);
+  /* Brand Colors - Sahod.io */
+  --navy: #212a3a;
+  --navy-light: #41516c;
+  --emerald: #10b981;
+  --emerald-light: #d1fae5;
 
-  /* Base */
-  --radius: 0.75rem;
-  --background: oklch(0.99 0.002 265);
-  --foreground: oklch(0.18 0.03 265);
+  /* NobleUI Additional Colors */
+  --text-muted: #7987a1;
+  --info: #66d1d1;
+  --warning: #fbbc06;
+  --success: #05a34a;
+  --danger: #ff3366;
 
-  /* Cards & Popovers */
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.18 0.03 265);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.18 0.03 265);
+  /* Base - NobleUI Light Theme */
+  --radius: 0.25rem;
+  --background: #f9fafb;
+  --foreground: #000000;
 
-  /* Primary - Navy Blue */
-  --primary: oklch(0.27 0.07 265);
-  --primary-foreground: oklch(0.99 0 0);
+  /* Cards & Popovers - Clean White */
+  --card: #ffffff;
+  --card-foreground: #000000;
+  --popover: #ffffff;
+  --popover-foreground: #000000;
 
-  /* Secondary - Light Navy Tint */
-  --secondary: oklch(0.96 0.01 265);
-  --secondary-foreground: oklch(0.27 0.07 265);
+  /* Primary - Emerald Green (Sahod.io Brand) */
+  --primary: #10b981;
+  --primary-foreground: #ffffff;
 
-  /* Muted */
-  --muted: oklch(0.96 0.005 265);
-  --muted-foreground: oklch(0.45 0.02 265);
+  /* Secondary - Gray */
+  --secondary: #f8f9fa;
+  --secondary-foreground: #212a3a;
 
-  /* Accent - Emerald Green */
-  --accent: oklch(0.96 0.02 155);
-  --accent-foreground: oklch(0.30 0.08 155);
+  /* Muted - Light Gray */
+  --muted: #f8f9fa;
+  --muted-foreground: #7987a1;
+
+  /* Accent - Emerald Light */
+  --accent: #d1fae5;
+  --accent-foreground: #065f46;
 
   /* Destructive */
-  --destructive: oklch(0.55 0.22 25);
+  --destructive: #ff3366;
 
-  /* Borders & Inputs */
-  --border: oklch(0.91 0.01 265);
-  --input: oklch(0.91 0.01 265);
-  --ring: oklch(0.27 0.07 265);
+  /* Borders & Inputs - NobleUI Light */
+  --border: #e9ecef;
+  --input: #e9ecef;
+  --ring: #10b981;
 
   /* Chart Colors - Brand Harmonized */
-  --chart-1: oklch(0.72 0.17 155);  /* Emerald - Income */
-  --chart-2: oklch(0.35 0.06 265);  /* Navy Light */
-  --chart-3: oklch(0.65 0.15 200);  /* Teal */
-  --chart-4: oklch(0.75 0.12 85);   /* Gold */
-  --chart-5: oklch(0.60 0.20 25);   /* Coral - Deductions */
+  --chart-1: #10b981;  /* Emerald - Income */
+  --chart-2: #41516c;  /* Navy Light */
+  --chart-3: #66d1d1;  /* Cyan/Info */
+  --chart-4: #fbbc06;  /* Gold/Warning */
+  --chart-5: #ff3366;  /* Danger - Deductions */
 
-  /* Sidebar */
-  --sidebar: oklch(0.99 0.002 265);
-  --sidebar-foreground: oklch(0.35 0.03 265);
-  --sidebar-primary: oklch(0.27 0.07 265);
-  --sidebar-primary-foreground: oklch(0.99 0 0);
-  --sidebar-accent: oklch(0.96 0.02 155);
-  --sidebar-accent-foreground: oklch(0.27 0.07 265);
-  --sidebar-border: oklch(0.92 0.01 265);
-  --sidebar-ring: oklch(0.27 0.07 265);
+  /* Sidebar - NobleUI Light */
+  --sidebar: #ffffff;
+  --sidebar-foreground: #000000;
+  --sidebar-primary: #10b981;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #d1fae5;
+  --sidebar-accent-foreground: #065f46;
+  --sidebar-border: #e9ecef;
+  --sidebar-ring: #10b981;
+
+  /* NobleUI Card Shadow */
+  --card-shadow: 0 0 10px 0 rgba(183, 192, 206, 0.2);
+
+  /* Layout */
+  --sidebar-width: 240px;
+  --sidebar-width-collapsed: 70px;
+  --navbar-height: 60px;
 }
 
 .dark {
   /* Brand Colors - Adjusted for Dark */
-  --navy: oklch(0.55 0.08 265);
-  --navy-light: oklch(0.45 0.07 265);
-  --emerald: oklch(0.72 0.17 155);
-  --emerald-light: oklch(0.25 0.04 155);
+  --navy: #7987a1;
+  --navy-light: #aeb7c5;
+  --emerald: #10b981;
+  --emerald-light: #064e3b;
 
-  /* Base - True off-black for reduced eye strain */
-  --background: oklch(0.12 0.015 265);
-  --foreground: oklch(0.94 0.008 265);
+  /* NobleUI Additional Colors - Dark Mode */
+  --text-muted: #aeb7c5;
+  --info: #66d1d1;
+  --warning: #fbbc06;
+  --success: #05a34a;
+  --danger: #ff3366;
 
-  /* Cards & Popovers - Slightly elevated */
-  --card: oklch(0.16 0.018 265);
-  --card-foreground: oklch(0.94 0.008 265);
-  --popover: oklch(0.18 0.02 265);
-  --popover-foreground: oklch(0.95 0.01 265);
+  /* Base - NobleUI Dark Theme */
+  --background: #070d19;
+  --foreground: #d0d6e1;
 
-  /* Primary - Lighter Navy for Dark Mode */
-  --primary: oklch(0.55 0.08 265);
-  --primary-foreground: oklch(0.99 0 0);
+  /* Cards & Popovers - Dark Elevated */
+  --card: #0c1427;
+  --card-foreground: #d0d6e1;
+  --popover: #0c1427;
+  --popover-foreground: #d0d6e1;
 
-  /* Secondary */
-  --secondary: oklch(0.22 0.02 265);
-  --secondary-foreground: oklch(0.95 0.01 265);
+  /* Primary - Emerald Green */
+  --primary: #10b981;
+  --primary-foreground: #ffffff;
 
-  /* Muted */
-  --muted: oklch(0.22 0.02 265);
-  --muted-foreground: oklch(0.65 0.02 265);
+  /* Secondary - Dark Gray */
+  --secondary: #172340;
+  --secondary-foreground: #d0d6e1;
 
-  /* Accent - Emerald */
-  --accent: oklch(0.25 0.04 155);
-  --accent-foreground: oklch(0.72 0.17 155);
+  /* Muted - Dark Gray */
+  --muted: #172340;
+  --muted-foreground: #7987a1;
+
+  /* Accent - Emerald Dark */
+  --accent: #064e3b;
+  --accent-foreground: #10b981;
 
   /* Destructive */
-  --destructive: oklch(0.65 0.20 25);
+  --destructive: #ff3366;
 
-  /* Borders & Inputs */
-  --border: oklch(0.28 0.02 265);
-  --input: oklch(0.25 0.02 265);
-  --ring: oklch(0.55 0.08 265);
+  /* Borders & Inputs - Dark */
+  --border: #172340;
+  --input: #172340;
+  --ring: #10b981;
 
-  /* Chart Colors - Dark Mode (Slightly desaturated for comfort) */
-  --chart-1: oklch(0.70 0.15 155);  /* Emerald - softer */
-  --chart-2: oklch(0.58 0.10 265);  /* Navy - brighter */
-  --chart-3: oklch(0.68 0.13 200);  /* Teal - softer */
-  --chart-4: oklch(0.78 0.10 85);   /* Gold - softer */
-  --chart-5: oklch(0.68 0.18 25);   /* Coral - softer */
+  /* Chart Colors - Dark Mode */
+  --chart-1: #10b981;  /* Emerald */
+  --chart-2: #7987a1;  /* Gray */
+  --chart-3: #66d1d1;  /* Cyan */
+  --chart-4: #fbbc06;  /* Gold */
+  --chart-5: #ff3366;  /* Danger */
 
-  /* Sidebar - Dark Navy */
-  --sidebar: oklch(0.16 0.02 265);
-  --sidebar-foreground: oklch(0.85 0.01 265);
-  --sidebar-primary: oklch(0.72 0.17 155);
-  --sidebar-primary-foreground: oklch(0.14 0.02 265);
-  --sidebar-accent: oklch(0.22 0.03 265);
-  --sidebar-accent-foreground: oklch(0.95 0.01 265);
-  --sidebar-border: oklch(0.25 0.02 265);
-  --sidebar-ring: oklch(0.55 0.08 265);
+  /* Sidebar - Dark */
+  --sidebar: #0c1427;
+  --sidebar-foreground: #d0d6e1;
+  --sidebar-primary: #10b981;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #172340;
+  --sidebar-accent-foreground: #d0d6e1;
+  --sidebar-border: #172340;
+  --sidebar-ring: #10b981;
+
+  /* Card Shadow - Dark Mode */
+  --card-shadow: 3px 0 10px 0 #03060b;
 }
 
 @layer base {
@@ -176,5 +210,65 @@
   }
   body {
     @apply bg-background text-foreground antialiased;
+    font-family: "Roboto", system-ui, sans-serif;
+    font-size: 0.875rem;
+    line-height: 1.5;
+  }
+  h1, h2, h3, h4, h5, h6 {
+    font-weight: 500;
+  }
+}
+
+/* NobleUI Utility Classes */
+@layer utilities {
+  /* Card Shadows */
+  .shadow-card {
+    box-shadow: var(--card-shadow);
+  }
+
+  /* Text Utilities */
+  .text-muted {
+    color: var(--text-muted);
+  }
+
+  /* Card Title Style (NobleUI) */
+  .card-title-noble {
+    text-transform: uppercase;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--text-muted);
+  }
+
+  /* Transition Utilities */
+  .transition-sidebar {
+    transition: width 0.3s ease, padding 0.3s ease;
+  }
+
+  /* Icon Sizes (NobleUI) */
+  .icon-sm {
+    width: 1rem;
+    height: 1rem;
+  }
+  .icon-md {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+  .icon-lg {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+
+  /* NobleUI Indicator Dot */
+  .indicator-dot {
+    @apply absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-primary;
+  }
+  .indicator-dot::after {
+    content: "";
+    @apply absolute inset-0 rounded-full bg-primary animate-ping;
+  }
+
+  /* NobleUI Nav Link Active State */
+  .nav-link-active {
+    @apply text-primary border-l-[3px] border-primary bg-accent/10;
   }
 }

@@ -3,6 +3,7 @@
 import { useActionState, useState, useEffect, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { CurrencyInput } from "@/components/ui/currency-input";
 import { Label } from "@/components/ui/label";
 import { ModernCard, ModernCardContent, ModernCardHeader, ModernCardTitle } from "@/components/ui/modern-card";
 import {
@@ -21,7 +22,7 @@ import {
 } from "@/components/ui/select";
 import { createQuickAdditionalPay } from "../actions/create-quick-additional-pay";
 import { ADDITIONAL_PAY_TYPES } from "../constants/additional-pay";
-import { Plus } from "lucide-react";
+import { Plus, TrendingUp } from "lucide-react";
 import type { PayRecord, Category } from "@/types";
 
 interface QuickAdditionalPayProps {
@@ -99,16 +100,24 @@ export function QuickAdditionalPay({ salaryRecords = [], categories = [] }: Quic
     <>
       <ModernCard>
         <ModernCardHeader className="pb-3">
-          <ModernCardTitle className="text-base font-medium">Quick Add Additional Pay</ModernCardTitle>
+          <div className="flex items-start justify-between">
+            <div>
+              <ModernCardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Additional Income</ModernCardTitle>
+              <p className="text-sm text-muted-foreground mt-0.5">Add bonuses, overtime, and more</p>
+            </div>
+            <div className="rounded-lg bg-success/10 p-2">
+              <TrendingUp className="size-4 text-success" />
+            </div>
+          </div>
         </ModernCardHeader>
         <ModernCardContent>
           <Button
             variant="outline"
             size="sm"
             onClick={() => setDialogOpen(true)}
-            className="gap-1.5 border-green-500"
+            className="gap-1.5 border-success/40 hover:bg-success/5 transition-colors"
           >
-            <Plus className="size-3 text-green-500" />
+            <Plus className="size-3.5 text-success" />
             <span>Add Additional Pay</span>
           </Button>
           {state?.error && (
@@ -148,16 +157,12 @@ export function QuickAdditionalPay({ salaryRecords = [], categories = [] }: Quic
               </Select>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="additional-amount">Amount (₱)</Label>
-              <Input
+              <Label htmlFor="additional-amount">Amount</Label>
+              <CurrencyInput
                 id="additional-amount"
-                type="number"
-                step="0.01"
-                min="0.01"
                 placeholder="0.00"
                 value={amount}
-                onChange={(e) => setAmount(e.target.value)}
-                required
+                onValueChange={setAmount}
               />
             </div>
             <div className="space-y-2">

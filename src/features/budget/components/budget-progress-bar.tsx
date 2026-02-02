@@ -7,6 +7,7 @@ interface BudgetProgressBarProps {
   allocated: number;
   showPercentage?: boolean;
   size?: "sm" | "md" | "lg";
+  type?: "needs" | "wants" | "savings";
 }
 
 export function BudgetProgressBar({
@@ -14,19 +15,33 @@ export function BudgetProgressBar({
   allocated,
   showPercentage = true,
   size = "md",
+  type,
 }: BudgetProgressBarProps) {
   const percentage = allocated > 0 ? Math.min((spent / allocated) * 100, 100) : 0;
   const overBudget = spent > allocated;
   const actualPercentage = allocated > 0 ? (spent / allocated) * 100 : 0;
+  const isSavings = type === "savings";
 
-  // Color based on percentage: emerald (0-70%), gold (71-90%), destructive (91%+)
+  // Color based on percentage and type
+  // For Savings: Green is always good (exceeding goal is positive)
+  // For Needs/Wants: Red when high (over budget is negative)
   const getColor = () => {
+    if (isSavings) {
+      // Savings: always green (more savings = better)
+      return "bg-success";
+    }
+    // Needs/Wants: color based on percentage
     if (percentage <= 70) return "bg-emerald";
     if (percentage <= 90) return "bg-chart-4";
     return "bg-destructive";
   };
 
   const getTextColor = () => {
+    if (isSavings) {
+      // Savings: always green
+      return "text-success";
+    }
+    // Needs/Wants: color based on percentage
     if (percentage <= 70) return "text-emerald";
     if (percentage <= 90) return "text-chart-4";
     return "text-destructive";
@@ -36,6 +51,14 @@ export function BudgetProgressBar({
     sm: "h-1.5",
     md: "h-2",
     lg: "h-3",
+  };
+
+  // Different message for savings vs spending
+  const getOverMessage = () => {
+    if (isSavings) {
+      return " (Goal exceeded!)";
+    }
+    return " (Over budget!)";
   };
 
   return (
@@ -48,7 +71,7 @@ export function BudgetProgressBar({
       </div>
       {showPercentage && (
         <div className={cn("text-xs font-medium", getTextColor())}>
-          {actualPercentage.toFixed(0)}%{overBudget && " (Over budget!)"}
+          {actualPercentage.toFixed(0)}%{overBudget && getOverMessage()}
         </div>
       )}
     </div>

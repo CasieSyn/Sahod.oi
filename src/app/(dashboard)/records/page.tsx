@@ -44,30 +44,30 @@ export default async function RecordsPage() {
   }
 
   return (
-    <div className="flex-1 bg-gradient-to-br from-emerald-light/20 via-background to-navy-light/20">
+    <div className="flex-1 bg-background">
       <Header title="Records" />
-      <div className="flex-1 space-y-6 p-6 lg:p-10">
-        <div className="flex items-center justify-between">
+      <div className="flex-1 space-y-6 p-6 lg:p-8">
+        {/* Page Header */}
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 className="text-lg font-semibold">Pay Records</h2>
-            <p className="text-sm text-muted-foreground">
-              Manage your income and deduction records
+            <h2 className="text-xl font-semibold text-foreground">Pay Records</h2>
+            <p className="text-sm text-muted-foreground mt-0.5">
+              Track and manage your income and deductions
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-3">
+            <SyncDatesButton />
             <RecordDialog categories={data.categories} />
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-4">
-          <SyncDatesButton />
-        </div>
-
+        {/* Quick Actions */}
         <div className="grid gap-4 md:grid-cols-2">
           <QuickDeductions salaryRecords={data.records} categories={data.categories} />
           <QuickAdditionalPay salaryRecords={data.records} categories={data.categories} />
         </div>
 
+        {/* Records Table */}
         <RecordsTable records={data.records} categories={data.categories} />
       </div>
     </div>

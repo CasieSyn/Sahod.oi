@@ -1,6 +1,8 @@
-import { Banknote, Gift, TrendingDown, TrendingUp, Calculator, ArrowUp, ArrowDown, Minus } from "lucide-react";
-import { ModernCard, ModernCardContent, ModernCardHeader, ModernCardTitle } from "@/components/ui/modern-card";
+"use client";
+
+import { Banknote, Gift, TrendingDown, TrendingUp, Calculator, ArrowUpRight, ArrowDownRight, Minus } from "lucide-react";
 import type { DashboardStats } from "@/types";
+import { cn } from "@/lib/utils";
 
 interface StatsCardsProps {
   stats: DashboardStats;
@@ -11,139 +13,143 @@ export function StatsCards({ stats }: StatsCardsProps) {
     return new Intl.NumberFormat("en-PH", {
       style: "currency",
       currency: "PHP",
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 0,
     }).format(amount);
   };
 
-  const formatTrend = (trend: number | undefined) => {
+  const formatTrend = (trend: number | undefined, isDeduction = false) => {
     if (trend === undefined) return null;
     const absValue = Math.abs(trend);
     const formatted = absValue.toFixed(1);
 
+    // For deductions, an increase is bad (red) and decrease is good (green)
+    // For income/net pay, an increase is good (green) and decrease is bad (red)
+    const isPositiveChange = trend > 0;
+    const isGood = isDeduction ? !isPositiveChange : isPositiveChange;
+
     if (trend > 0) {
       return (
-        <div className="flex items-center gap-1 text-xs text-emerald">
-          <ArrowUp className="size-3" />
+        <div className={cn(
+          "flex items-center gap-0.5 text-xs font-medium",
+          isGood ? "text-success" : "text-danger"
+        )}>
+          <ArrowUpRight className="size-3.5" />
           <span>{formatted}%</span>
         </div>
       );
     } else if (trend < 0) {
       return (
-        <div className="flex items-center gap-1 text-xs text-red-500">
-          <ArrowDown className="size-3" />
+        <div className={cn(
+          "flex items-center gap-0.5 text-xs font-medium",
+          isGood ? "text-success" : "text-danger"
+        )}>
+          <ArrowDownRight className="size-3.5" />
           <span>{formatted}%</span>
         </div>
       );
     } else {
       return (
-        <div className="flex items-center gap-1 text-xs text-muted-foreground">
-          <Minus className="size-3" />
+        <div className="flex items-center gap-0.5 text-xs font-medium text-muted-foreground">
+          <Minus className="size-3.5" />
           <span>0%</span>
         </div>
       );
     }
   };
 
+  const cards = [
+    {
+      title: "Basic Salary",
+      value: stats.basicSalary,
+      trend: stats.trends?.basicSalary,
+      subtitle: "Base monthly income",
+      icon: Banknote,
+      iconBg: "bg-primary/10",
+      iconColor: "text-primary",
+      valueColor: "text-foreground",
+      isDeduction: false,
+    },
+    {
+      title: "Additional Pay",
+      value: stats.additionalPay,
+      trend: stats.trends?.additionalPay,
+      subtitle: "Bonuses & allowances",
+      icon: Gift,
+      iconBg: "bg-info/10",
+      iconColor: "text-info",
+      valueColor: "text-foreground",
+      isDeduction: false,
+    },
+    {
+      title: "Total Entitlements",
+      value: stats.totalEntitlements,
+      trend: stats.trends?.totalEntitlements,
+      subtitle: "Gross earnings",
+      icon: Calculator,
+      iconBg: "bg-success/10",
+      iconColor: "text-success",
+      valueColor: "text-foreground",
+      isDeduction: false,
+    },
+    {
+      title: "Total Deductions",
+      value: stats.totalDeductions,
+      trend: stats.trends?.totalDeductions,
+      subtitle: "SSS, PhilHealth, Tax",
+      icon: TrendingDown,
+      iconBg: "bg-danger/10",
+      iconColor: "text-danger",
+      valueColor: "text-danger",
+      isDeduction: true,
+    },
+    {
+      title: "Net Pay",
+      value: stats.netPay,
+      trend: stats.trends?.netPay,
+      subtitle: "Take home amount",
+      icon: TrendingUp,
+      iconBg: stats.netPay >= 0 ? "bg-primary/10" : "bg-danger/10",
+      iconColor: stats.netPay >= 0 ? "text-primary" : "text-danger",
+      valueColor: stats.netPay >= 0 ? "text-primary" : "text-danger",
+      isDeduction: false,
+    },
+  ];
+
   return (
-    <div className="grid gap-3 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-      <ModernCard className="border-l-4 border-l-primary hover:scale-[1.02] active:scale-[0.98] transition-transform">
-        <ModernCardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-          <ModernCardTitle className="text-sm font-medium">Basic Salary</ModernCardTitle>
-          <div className="rounded-lg bg-primary/10 p-2">
-            <Banknote className="size-4 text-primary" />
-          </div>
-        </ModernCardHeader>
-        <ModernCardContent>
-          <div className="text-2xl font-bold text-primary">
-            {formatCurrency(stats.basicSalary)}
-          </div>
-          <div className="flex items-center justify-between mt-1">
-            <p className="text-xs text-muted-foreground">
-              Base income
-            </p>
-            {formatTrend(stats.trends?.basicSalary)}
-          </div>
-        </ModernCardContent>
-      </ModernCard>
+    <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+      {cards.map((card) => {
+        const Icon = card.icon;
+        return (
+          <div
+            key={card.title}
+            className={cn(
+              "relative rounded-md border border-border bg-card p-4",
+              "shadow-card transition-all duration-200",
+              "hover:shadow-md"
+            )}
+          >
+            {/* Header: Icon and Title */}
+            <div className="flex items-start justify-between mb-3">
+              <div className={cn("rounded-lg p-2", card.iconBg)}>
+                <Icon className={cn("size-4", card.iconColor)} />
+              </div>
+              {formatTrend(card.trend, card.isDeduction)}
+            </div>
 
-      <ModernCard className="border-l-4 border-l-emerald hover:scale-[1.02] active:scale-[0.98] transition-transform">
-        <ModernCardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-          <ModernCardTitle className="text-sm font-medium">Additional Pay</ModernCardTitle>
-          <div className="rounded-lg bg-emerald/10 p-2">
-            <Gift className="size-4 text-emerald" />
-          </div>
-        </ModernCardHeader>
-        <ModernCardContent>
-          <div className="text-2xl font-bold text-emerald">
-            {formatCurrency(stats.additionalPay)}
-          </div>
-          <div className="flex items-center justify-between mt-1">
-            <p className="text-xs text-muted-foreground">
-              Bonuses & extras
-            </p>
-            {formatTrend(stats.trends?.additionalPay)}
-          </div>
-        </ModernCardContent>
-      </ModernCard>
+            {/* Value */}
+            <div className={cn("text-2xl font-bold tracking-tight mb-1", card.valueColor)}>
+              {formatCurrency(card.value)}
+            </div>
 
-      <ModernCard className="border-l-4 border-l-emerald hover:scale-[1.02] active:scale-[0.98] transition-transform">
-        <ModernCardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-          <ModernCardTitle className="text-sm font-medium">Total Entitlements</ModernCardTitle>
-          <div className="rounded-lg bg-emerald/10 p-2">
-            <Calculator className="size-4 text-emerald" />
+            {/* Title and Subtitle */}
+            <div>
+              <h3 className="text-sm font-medium text-foreground">{card.title}</h3>
+              <p className="text-xs text-muted-foreground">{card.subtitle}</p>
+            </div>
           </div>
-        </ModernCardHeader>
-        <ModernCardContent>
-          <div className="text-2xl font-bold text-emerald">
-            {formatCurrency(stats.totalEntitlements)}
-          </div>
-          <div className="flex items-center justify-between mt-1">
-            <p className="text-xs text-muted-foreground">
-              Salary + Additional
-            </p>
-            {formatTrend(stats.trends?.totalEntitlements)}
-          </div>
-        </ModernCardContent>
-      </ModernCard>
-
-      <ModernCard className="border-l-4 border-l-destructive hover:scale-[1.02] active:scale-[0.98] transition-transform">
-        <ModernCardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-          <ModernCardTitle className="text-sm font-medium">Total Deductions</ModernCardTitle>
-          <div className="rounded-lg bg-destructive/10 p-2">
-            <TrendingDown className="size-4 text-destructive" />
-          </div>
-        </ModernCardHeader>
-        <ModernCardContent>
-          <div className="text-2xl font-bold text-destructive">
-            {formatCurrency(stats.totalDeductions)}
-          </div>
-          <div className="flex items-center justify-between mt-1">
-            <p className="text-xs text-muted-foreground">
-              SSS, PhilHealth, etc.
-            </p>
-            {formatTrend(stats.trends?.totalDeductions)}
-          </div>
-        </ModernCardContent>
-      </ModernCard>
-
-      <ModernCard className="border-l-4 border-l-primary hover:scale-[1.02] active:scale-[0.98] transition-transform">
-        <ModernCardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-          <ModernCardTitle className="text-sm font-medium">Net Pay</ModernCardTitle>
-          <div className={`rounded-lg p-2 ${stats.netPay >= 0 ? "bg-emerald/10" : "bg-destructive/10"}`}>
-            <TrendingUp className={`size-4 ${stats.netPay >= 0 ? "text-emerald" : "text-destructive"}`} />
-          </div>
-        </ModernCardHeader>
-        <ModernCardContent>
-          <div className={`text-2xl font-bold ${stats.netPay >= 0 ? "text-emerald" : "text-destructive"}`}>
-            {formatCurrency(stats.netPay)}
-          </div>
-          <div className="flex items-center justify-between mt-1">
-            <p className="text-xs text-muted-foreground">
-              Take home pay
-            </p>
-            {formatTrend(stats.trends?.netPay)}
-          </div>
-        </ModernCardContent>
-      </ModernCard>
+        );
+      })}
     </div>
   );
 }

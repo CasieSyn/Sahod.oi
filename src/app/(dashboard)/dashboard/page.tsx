@@ -339,18 +339,31 @@ export default async function DashboardPage({
   }
 
   return (
-    <div className="flex-1 bg-gradient-to-br from-emerald-light/20 via-background to-navy-light/20">
+    <div className="flex-1 bg-background min-h-screen">
       <Header title="Dashboard" />
-      <div className="flex-1 space-y-4 p-4 sm:p-6 lg:p-10">
-        <DateFilter />
+      <div className="flex-1 p-4 md:p-6">
+        {/* Welcome Header - NobleUI Style */}
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+          <div>
+            <h2 className="text-xl font-semibold text-foreground">Dashboard Overview</h2>
+            <p className="text-sm text-muted-foreground mt-0.5">
+              Track your income, deductions, and savings at a glance
+            </p>
+          </div>
+          <DateFilter />
+        </div>
 
-        <StatsCards stats={data.stats} />
+        {/* Stats Cards Grid */}
+        <div className="mb-6">
+          <StatsCards stats={data.stats} />
+        </div>
 
-        <div className="grid gap-4 lg:gap-6 lg:grid-cols-3">
+        {/* Charts Row - Revenue & Insights */}
+        <div className="grid gap-6 lg:grid-cols-3 items-start mb-6">
           <div className="lg:col-span-2">
             <MonthlyChart data={data.monthlyData} />
           </div>
-          <div className="space-y-4">
+          <div className="space-y-6">
             <SavingsRateCard stats={data.stats} />
             <ThirteenthMonthCard
               totalBasicSalaryYTD={data.ytdData.totalBasicSalaryYTD}
@@ -359,12 +372,14 @@ export default async function DashboardPage({
           </div>
         </div>
 
-        <div className="grid gap-4 lg:gap-6 lg:grid-cols-3">
+        {/* Category Breakdown & Government */}
+        <div className="grid gap-6 lg:grid-cols-3 mb-6">
           <CategoryBreakdownChart data={data.categoryBreakdown} type="income" />
           <CategoryBreakdownChart data={data.categoryBreakdown} type="deduction" />
           <GovernmentContributions stats={data.stats} />
         </div>
 
+        {/* Recent Records */}
         <RecentRecords records={data.recentRecords} />
       </div>
     </div>

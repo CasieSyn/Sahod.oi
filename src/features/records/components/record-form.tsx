@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import { format } from "date-fns";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { CurrencyInput } from "@/components/ui/currency-input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -56,12 +57,9 @@ export function RecordForm({ record, categories, onSuccess }: RecordFormProps) {
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2">
           <Label htmlFor="amount">Amount</Label>
-          <Input
+          <CurrencyInput
             id="amount"
             name="amount"
-            type="number"
-            step="0.01"
-            min="0.01"
             placeholder="0.00"
             defaultValue={record?.amount}
             required

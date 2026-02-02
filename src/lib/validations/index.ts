@@ -209,6 +209,40 @@ export const budgetSchema = z.object({
     .max(100, "Cannot exceed 100%"),
 });
 
+// Savings Card schema
+export const savingsCardSchema = z.object({
+  title: z
+    .string()
+    .min(1, "Title is required")
+    .max(50, "Title must be less than 50 characters"),
+  current_amount: z
+    .number({ error: "Amount must be a valid number" })
+    .nonnegative("Amount cannot be negative"),
+  target_amount: z
+    .number({ error: "Target must be a valid number" })
+    .positive("Target must be greater than 0")
+    .optional()
+    .nullable(),
+  color: z.string().min(1, "Please select a color").default("#10b981"),
+});
+
+// Budget Expense schema
+export const budgetExpenseSchema = z.object({
+  budget_category_id: z.string().uuid("Invalid budget category"),
+  amount: z
+    .number({ error: "Amount must be a valid number" })
+    .positive("Amount must be greater than 0"),
+  description: z
+    .string()
+    .max(200, "Description must be less than 200 characters")
+    .optional()
+    .or(z.literal("")),
+  date: z
+    .string()
+    .min(1, "Date is required")
+    .refine((val) => !isNaN(Date.parse(val)), "Invalid date format"),
+});
+
 // Type exports
 export type LoginInput = z.infer<typeof loginSchema>;
 export type SignupInput = z.infer<typeof signupSchema>;
@@ -219,6 +253,8 @@ export type RecordAsIncomeInput = z.infer<typeof recordAsIncomeSchema>;
 export type CategoryInput = z.infer<typeof categorySchema>;
 export type PayRecordInput = z.infer<typeof payRecordSchema>;
 export type BudgetInput = z.infer<typeof budgetSchema>;
+export type SavingsCardInput = z.infer<typeof savingsCardSchema>;
+export type BudgetExpenseInput = z.infer<typeof budgetExpenseSchema>;
 
 // Validation helper for server actions
 export function validateFormData<T>(
@@ -231,6 +267,8 @@ export function validateFormData<T>(
   const numberFields = [
     "amount",
     "current_value",
+    "current_amount",
+    "target_amount",
     "default_amount",
     "needs_percentage",
     "wants_percentage",
