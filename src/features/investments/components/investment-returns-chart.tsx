@@ -47,7 +47,8 @@ export function InvestmentReturnsChart({ investments }: InvestmentReturnsChartPr
     const isProfitable = totalReturns > capital;
 
     return {
-      name: inv.name.length > 15 ? inv.name.substring(0, 15) + "..." : inv.name,
+      // Shorter name for mobile
+      name: inv.name.length > 10 ? inv.name.substring(0, 10) + "..." : inv.name,
       fullName: inv.name,
       capital,
       returns: totalReturns,
@@ -80,27 +81,27 @@ export function InvestmentReturnsChart({ investments }: InvestmentReturnsChartPr
           </div>
         </div>
       </ModernCardHeader>
-      <ModernCardContent className="pt-2 px-2 sm:px-4">
-        <ChartContainer config={chartConfig} className="h-[220px] sm:h-[250px] w-full">
-          <BarChart data={chartData} margin={{ left: 0, right: 8, top: 8, bottom: 0 }}>
+      <ModernCardContent className="pt-2 px-1 sm:px-4">
+        <ChartContainer config={chartConfig} className="h-[200px] sm:h-[250px] w-full">
+          <BarChart data={chartData} margin={{ left: -10, right: 4, top: 8, bottom: 0 }}>
             <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border)" strokeOpacity={0.5} />
             <XAxis
               dataKey="name"
               tickLine={false}
               axisLine={false}
-              tickMargin={4}
+              tickMargin={2}
               angle={-45}
               textAnchor="end"
-              height={60}
-              tick={{ fill: "var(--muted-foreground)", fontSize: 10 }}
+              height={50}
+              tick={{ fill: "var(--muted-foreground)", fontSize: 9 }}
               interval={0}
             />
             <YAxis
               tickLine={false}
               axisLine={false}
-              tickMargin={4}
-              width={50}
-              tick={{ fill: "var(--muted-foreground)", fontSize: 10 }}
+              tickMargin={2}
+              width={45}
+              tick={{ fill: "var(--muted-foreground)", fontSize: 9 }}
               tickFormatter={(value) => {
                 if (value >= 1000000) return `₱${(value / 1000000).toFixed(1)}M`;
                 if (value >= 1000) return `₱${(value / 1000).toFixed(0)}k`;

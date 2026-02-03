@@ -71,28 +71,28 @@ export function InvestmentCard({ investment, linkedReminders = [], categories = 
 
   return (
     <ModernCard>
-      <ModernCardContent className="p-4">
-        <div className="flex items-start justify-between gap-4">
-          <div className="flex-1 space-y-3">
+      <ModernCardContent className="p-3 sm:p-4">
+        <div className="flex items-start justify-between gap-2 sm:gap-4">
+          <div className="flex-1 min-w-0 space-y-2 sm:space-y-3">
             {/* Header with Title and Badges */}
-            <div className="flex items-start justify-between gap-3">
-              <div className="flex items-center gap-2 flex-wrap">
-                <Badge variant="outline" className={investmentTypeColors[investment.investment_type]}>
+            <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2 sm:gap-3">
+              <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+                <Badge variant="outline" className={`text-xs ${investmentTypeColors[investment.investment_type]}`}>
                   {investmentTypeLabels[investment.investment_type]}
                 </Badge>
-                <Badge variant="outline">
+                <Badge variant="outline" className="text-xs">
                   {transactionTypeLabels[investment.transaction_type]}
                 </Badge>
                 {isParent && (
-                  <Badge className="bg-primary/10 text-primary border-primary/20 hover:bg-primary/20">
-                    Parent Investment
+                  <Badge className="text-xs bg-primary/10 text-primary border-primary/20 hover:bg-primary/20">
+                    Parent
                   </Badge>
                 )}
                 {/* Reminder indicator */}
                 {(hasReminders || hasAutoReminder) && (
                   <Badge
                     variant="outline"
-                    className={`cursor-pointer ${
+                    className={`text-xs cursor-pointer ${
                       pendingReminders.length > 0
                         ? "bg-amber-500/10 text-amber-500 border-amber-500/20 hover:bg-amber-500/20"
                         : "bg-emerald/10 text-emerald border-emerald/20 hover:bg-emerald/20"
@@ -103,8 +103,8 @@ export function InvestmentCard({ investment, linkedReminders = [], categories = 
                     {hasReminders
                       ? pendingReminders.length > 0
                         ? `${pendingReminders.length} Pending`
-                        : `${linkedReminders.length} Reminder${linkedReminders.length > 1 ? "s" : ""}`
-                      : "Auto-Reminder"}
+                        : `${linkedReminders.length}`
+                      : "Auto"}
                   </Badge>
                 )}
               </div>
@@ -120,31 +120,31 @@ export function InvestmentCard({ investment, linkedReminders = [], categories = 
             )}
 
             {/* Amounts Grid */}
-            <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4">
               <div>
-                <p className="text-xs text-muted-foreground mb-1">Amount</p>
-                <p className="text-lg font-semibold">₱{amount.toLocaleString("en-PH", { minimumFractionDigits: 2 })}</p>
+                <p className="text-xs text-muted-foreground mb-0.5 sm:mb-1">Amount</p>
+                <p className="text-base sm:text-lg font-semibold truncate">₱{amount.toLocaleString("en-PH", { minimumFractionDigits: 0 })}</p>
               </div>
               {(investment.current_value || hasChildren) && (
                 <>
                   <div>
-                    <p className="text-xs text-muted-foreground mb-1">
+                    <p className="text-xs text-muted-foreground mb-0.5 sm:mb-1">
                       {hasChildren ? "Total Payouts" : "Current Value"}
                     </p>
-                    <p className="text-lg font-semibold">
-                      ₱{(hasChildren ? totalPayouts : currentValue).toLocaleString("en-PH", { minimumFractionDigits: 2 })}
+                    <p className="text-base sm:text-lg font-semibold truncate">
+                      ₱{(hasChildren ? totalPayouts : currentValue).toLocaleString("en-PH", { minimumFractionDigits: 0 })}
                     </p>
                   </div>
-                  <div>
-                    <p className="text-xs text-muted-foreground mb-1">Returns</p>
-                    <div className="flex items-center gap-2">
-                      <p className={`text-lg font-semibold ${isPositive ? "text-emerald" : "text-red-500"}`}>
-                        {isPositive ? "+" : ""}₱{Math.abs(returns).toLocaleString("en-PH", { minimumFractionDigits: 2 })}
+                  <div className="col-span-2 md:col-span-1">
+                    <p className="text-xs text-muted-foreground mb-0.5 sm:mb-1">Returns</p>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <p className={`text-base sm:text-lg font-semibold ${isPositive ? "text-emerald" : "text-red-500"}`}>
+                        {isPositive ? "+" : ""}₱{Math.abs(returns).toLocaleString("en-PH", { minimumFractionDigits: 0 })}
                       </p>
                       {(investment.transaction_type === "buy" || investment.transaction_type === "sell") && (
                         <Badge
                           variant="outline"
-                          className={`${
+                          className={`text-xs ${
                             isPositive
                               ? "bg-emerald/10 text-emerald border-emerald/20"
                               : "bg-red-500/10 text-red-500 border-red-500/20"

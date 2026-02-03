@@ -80,7 +80,7 @@ export function InvestmentsList({ investments, stats, remindersMap, categories =
       </div>
 
       {/* Stats Cards */}
-      <div className="grid gap-3 sm:gap-4 grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-2 sm:gap-4 grid-cols-2 lg:grid-cols-4">
         <ModernStatsCard
           title="Total Invested"
           value={`₱${stats.totalInvested.toLocaleString("en-PH", { minimumFractionDigits: 0 })}`}
@@ -113,7 +113,7 @@ export function InvestmentsList({ investments, stats, remindersMap, categories =
 
       {/* Charts Section */}
       {investments.length > 0 && (
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className="grid gap-3 sm:gap-4 lg:grid-cols-2">
           <InvestmentReturnsChart investments={investments} />
           <InvestmentGrowthChart investments={investments} />
         </div>

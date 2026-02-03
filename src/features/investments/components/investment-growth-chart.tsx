@@ -140,19 +140,19 @@ export function InvestmentGrowthChart({ investments }: InvestmentGrowthChartProp
         </div>
       </ModernCardHeader>
       {/* Summary Stats */}
-      <div className="grid grid-cols-2 gap-2 sm:gap-4 px-3 sm:px-4 py-2 border-t border-b border-border bg-muted/30">
+      <div className="grid grid-cols-2 gap-2 sm:gap-4 px-2 sm:px-4 py-2 border-t border-b border-border bg-muted/30">
         <div>
           <p className="text-xs text-muted-foreground">Total Capital</p>
-          <p className="text-base sm:text-lg font-semibold">₱{latestCapital.toLocaleString('en-PH', { minimumFractionDigits: 0 })}</p>
+          <p className="text-sm sm:text-lg font-semibold truncate">₱{latestCapital.toLocaleString('en-PH', { minimumFractionDigits: 0 })}</p>
         </div>
         <div>
           <p className="text-xs text-muted-foreground">Total Returns</p>
-          <p className="text-base sm:text-lg font-semibold text-success">₱{latestReturns.toLocaleString('en-PH', { minimumFractionDigits: 0 })}</p>
+          <p className="text-sm sm:text-lg font-semibold text-success truncate">₱{latestReturns.toLocaleString('en-PH', { minimumFractionDigits: 0 })}</p>
         </div>
       </div>
-      <ModernCardContent className="pt-4 px-2 sm:px-4">
-        <ChartContainer config={chartConfig} className="h-[180px] sm:h-[200px] w-full">
-          <AreaChart data={chartData} margin={{ left: 0, right: 8, top: 8, bottom: 0 }}>
+      <ModernCardContent className="pt-4 px-1 sm:px-4">
+        <ChartContainer config={chartConfig} className="h-[160px] sm:h-[200px] w-full">
+          <AreaChart data={chartData} margin={{ left: -10, right: 4, top: 8, bottom: 0 }}>
             <defs>
               <linearGradient id="capitalGradient" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0%" stopColor="hsl(265 50% 45%)" stopOpacity={0.3} />
@@ -168,15 +168,15 @@ export function InvestmentGrowthChart({ investments }: InvestmentGrowthChartProp
               dataKey="date"
               tickLine={false}
               axisLine={false}
-              tickMargin={4}
-              tick={{ fill: "var(--muted-foreground)", fontSize: 10 }}
+              tickMargin={2}
+              tick={{ fill: "var(--muted-foreground)", fontSize: 9 }}
             />
             <YAxis
               tickLine={false}
               axisLine={false}
-              tickMargin={4}
-              width={50}
-              tick={{ fill: "var(--muted-foreground)", fontSize: 10 }}
+              tickMargin={2}
+              width={45}
+              tick={{ fill: "var(--muted-foreground)", fontSize: 9 }}
               tickFormatter={(value) => {
                 if (value >= 1000000) return `₱${(value / 1000000).toFixed(1)}M`;
                 if (value >= 1000) return `₱${(value / 1000).toFixed(0)}k`;

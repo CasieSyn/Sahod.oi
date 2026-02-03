@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useActionState } from 'react';
 import Image from 'next/image';
 import { Lock, Mail, Github, Facebook, Linkedin } from 'lucide-react';
+import { toast } from 'sonner';
 import { login } from '@/features/auth/actions/login';
 import { signup } from '@/features/auth/actions/signup';
 
@@ -11,6 +12,21 @@ const LoginSignupForm = () => {
   const [isActive, setIsActive] = useState(false);
   const [loginState, loginAction, loginPending] = useActionState(login, null);
   const [signupState, signupAction, signupPending] = useActionState(signup, null);
+  const lastProcessedSignupState = useRef<typeof signupState>(null);
+
+  // Handle successful registration
+  useEffect(() => {
+    if (signupState && signupState !== lastProcessedSignupState.current) {
+      lastProcessedSignupState.current = signupState;
+      if (signupState.success) {
+        toast.success(signupState.message || "Account created successfully! You can now login.");
+        // Switch to login panel after showing toast
+        setTimeout(() => {
+          setIsActive(false);
+        }, 1500);
+      }
+    }
+  }, [signupState]);
 
   const handleRegisterClick = () => {
     setIsActive(true);
@@ -337,14 +353,30 @@ const LoginSignupForm = () => {
                 {signupState.error}
               </div>
             )}
-            <div className="input-box" suppressHydrationWarning>
+            <div className="input-box" style={{marginBottom: signupState?.fieldErrors?.email ? '10px' : '30px'}} suppressHydrationWarning>
               <input type="email" name="email" placeholder="Email" required autoComplete="email" suppressHydrationWarning />
               <i><Mail size={20} /></i>
             </div>
-            <div className="input-box" suppressHydrationWarning>
-              <input type="password" name="password" placeholder="Password" required minLength={6} autoComplete="new-password" suppressHydrationWarning />
+            {signupState?.fieldErrors?.email && (
+              <div style={{color: '#c00', fontSize: '12px', marginTop: '-5px', marginBottom: '15px'}}>{signupState.fieldErrors.email}</div>
+            )}
+            <div className="input-box" style={{marginBottom: '10px'}} suppressHydrationWarning>
+              <input type="password" name="password" placeholder="Password" required minLength={8} autoComplete="new-password" suppressHydrationWarning />
               <i><Lock size={20} /></i>
             </div>
+            <div style={{fontSize: '11px', color: '#666', marginBottom: signupState?.fieldErrors?.password ? '5px' : '15px'}}>
+              Min 8 chars, uppercase, lowercase, number
+            </div>
+            {signupState?.fieldErrors?.password && (
+              <div style={{color: '#c00', fontSize: '12px', marginBottom: '15px'}}>{signupState.fieldErrors.password}</div>
+            )}
+            <div className="input-box" style={{marginBottom: signupState?.fieldErrors?.confirmPassword ? '10px' : '30px'}} suppressHydrationWarning>
+              <input type="password" name="confirmPassword" placeholder="Confirm Password" required minLength={8} autoComplete="new-password" suppressHydrationWarning />
+              <i><Lock size={20} /></i>
+            </div>
+            {signupState?.fieldErrors?.confirmPassword && (
+              <div style={{color: '#c00', fontSize: '12px', marginTop: '-5px', marginBottom: '15px'}}>{signupState.fieldErrors.confirmPassword}</div>
+            )}
             <button type="submit" className="btn" disabled={signupPending}>
               {signupPending ? 'Creating account...' : 'Register'}
             </button>

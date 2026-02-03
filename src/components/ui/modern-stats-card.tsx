@@ -30,24 +30,24 @@ export function ModernStatsCard({
 }: ModernStatsCardProps) {
   return (
     <ModernCard className={cn("border-l-4", borderColor, className)}>
-      <ModernCardHeader className="pb-2">
-        <div className="flex items-center justify-between">
-          <p className="text-sm font-medium text-muted-foreground">{title}</p>
+      <ModernCardHeader className="pb-1 sm:pb-2">
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-xs sm:text-sm font-medium text-muted-foreground truncate">{title}</p>
           {Icon && (
-            <div className={cn("p-2 rounded-lg", iconBgColor)}>
-              <Icon className={cn("w-4 h-4", iconColor)} />
+            <div className={cn("p-1.5 sm:p-2 rounded-lg shrink-0", iconBgColor)}>
+              <Icon className={cn("w-3.5 h-3.5 sm:w-4 sm:h-4", iconColor)} />
             </div>
           )}
         </div>
       </ModernCardHeader>
-      <ModernCardContent>
+      <ModernCardContent className="pt-0">
         <div className="space-y-1">
-          <p className="text-2xl font-bold">{value}</p>
+          <p className="text-lg sm:text-2xl font-bold truncate">{value}</p>
           {description && (
             <p className="text-xs text-muted-foreground">{description}</p>
           )}
           {trend && (
-            <div className="flex items-center gap-1 text-xs">
+            <div className="flex items-center gap-1 text-xs flex-wrap">
               <span
                 className={cn(
                   "font-medium",
@@ -55,7 +55,7 @@ export function ModernStatsCard({
                 )}
               >
                 {trend.isPositive ? "+" : ""}
-                {trend.value}%
+                {trend.value.toFixed(2)}%
               </span>
               <span className="text-muted-foreground">from last month</span>
             </div>

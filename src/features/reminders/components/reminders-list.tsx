@@ -12,10 +12,20 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ReminderCard } from "./reminder-card";
 import { ReminderForm } from "./reminder-form";
 import type { Reminder, Investment, ReminderWithInvestment } from "@/types";
+
+const DISPLAY_LIMITS = [10, 30, 60] as const;
+type DisplayLimit = typeof DISPLAY_LIMITS[number];
 
 type ParentInvestment = Pick<Investment, "id" | "name" | "investment_type" | "amount">;
 
@@ -28,6 +38,7 @@ export function RemindersList({ initialReminders, parentInvestments = [] }: Remi
   const router = useRouter();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingReminder, setEditingReminder] = useState<Reminder | undefined>();
+  const [completedDisplayLimit, setCompletedDisplayLimit] = useState<DisplayLimit>(10);
 
   const handleEditReminder = (reminder: Reminder) => {
     setEditingReminder(reminder);
@@ -44,7 +55,13 @@ export function RemindersList({ initialReminders, parentInvestments = [] }: Remi
   };
 
   const pendingReminders = initialReminders.filter((r) => r.status === "pending");
-  const completedReminders = initialReminders.filter((r) => r.status === "completed");
+
+  // Sort completed reminders by updated_at (latest first) and apply display limit
+  const allCompletedReminders = initialReminders
+    .filter((r) => r.status === "completed")
+    .sort((a, b) => new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime());
+  const completedReminders = allCompletedReminders.slice(0, completedDisplayLimit);
+
   const dismissedReminders = initialReminders.filter((r) => r.status === "dismissed");
 
   return (
@@ -201,7 +218,7 @@ export function RemindersList({ initialReminders, parentInvestments = [] }: Remi
             </TabsContent>
 
             <TabsContent value="completed" className="p-3 sm:p-4 space-y-3 mt-0">
-              {completedReminders.length === 0 ? (
+              {allCompletedReminders.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-8">
                   <div className="size-10 rounded-lg bg-muted flex items-center justify-center mb-3">
                     <CheckCircle className="size-5 text-muted-foreground" />
@@ -209,15 +226,48 @@ export function RemindersList({ initialReminders, parentInvestments = [] }: Remi
                   <p className="text-sm text-muted-foreground">No completed reminders</p>
                 </div>
               ) : (
-                completedReminders.map((reminder) => (
-                  <ReminderCard
-                    key={reminder.id}
-                    reminder={reminder}
-                    linkedInvestment={reminder.investment}
-                    onEdit={handleEditReminder}
-                    onViewInvestment={handleViewInvestment}
-                  />
-                ))
+                <>
+                  {/* Display Range Selector */}
+                  <div className="flex items-center justify-between pb-2 border-b border-border">
+                    <p className="text-xs sm:text-sm text-muted-foreground">
+                      Showing {completedReminders.length} of {allCompletedReminders.length}
+                    </p>
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs sm:text-sm text-muted-foreground">Show:</span>
+                      <Select
+                        value={completedDisplayLimit.toString()}
+                        onValueChange={(value) => setCompletedDisplayLimit(Number(value) as DisplayLimit)}
+                      >
+                        <SelectTrigger className="w-[70px] h-8 text-xs sm:text-sm">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {DISPLAY_LIMITS.map((limit) => (
+                            <SelectItem key={limit} value={limit.toString()}>
+                              {limit}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                  {/* Reminder Cards */}
+                  {completedReminders.map((reminder) => (
+                    <ReminderCard
+                      key={reminder.id}
+                      reminder={reminder}
+                      linkedInvestment={reminder.investment}
+                      onEdit={handleEditReminder}
+                      onViewInvestment={handleViewInvestment}
+                    />
+                  ))}
+                  {/* Show more indicator */}
+                  {allCompletedReminders.length > completedDisplayLimit && (
+                    <p className="text-xs text-center text-muted-foreground pt-2">
+                      {allCompletedReminders.length - completedDisplayLimit} more completed reminders
+                    </p>
+                  )}
+                </>
               )}
             </TabsContent>
 

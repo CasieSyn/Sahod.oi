@@ -1,8 +1,10 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect, useRef } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import { signup } from "@/features/auth/actions/signup";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,11 +12,26 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 
 export function SignupForm() {
+  const router = useRouter();
   const [state, formAction, pending] = useActionState(signup, null);
+  const lastProcessedState = useRef<typeof state>(null);
 
   const emailError = state?.fieldErrors?.email;
   const passwordError = state?.fieldErrors?.password;
   const confirmPasswordError = state?.fieldErrors?.confirmPassword;
+
+  useEffect(() => {
+    if (state && state !== lastProcessedState.current) {
+      lastProcessedState.current = state;
+      if (state.success) {
+        toast.success(state.message || "Account created successfully! You can now login.");
+        // Redirect to login after a short delay so user sees the toast
+        setTimeout(() => {
+          router.push("/login");
+        }, 1500);
+      }
+    }
+  }, [state, router]);
 
   return (
     <Card className="w-full max-w-lg shadow-lg border-t-4 border-t-emerald">
@@ -27,7 +44,7 @@ export function SignupForm() {
           Start tracking your salary and finances today
         </CardDescription>
       </CardHeader>
-      <form action={formAction}>
+      <form action={formAction} suppressHydrationWarning>
         <CardContent className="space-y-5 px-8">
           {state?.error && (
             <div className="p-3 text-sm text-destructive bg-destructive/10 rounded-lg border border-destructive/20">
@@ -50,7 +67,7 @@ export function SignupForm() {
               <p className="text-sm text-destructive">{emailError}</p>
             )}
           </div>
-          <div className="space-y-2.5">
+          <div className="space-y-2.5" suppressHydrationWarning>
             <Label htmlFor="password" className="text-sm font-medium">Password</Label>
             <Input
               id="password"
@@ -69,7 +86,7 @@ export function SignupForm() {
               </p>
             )}
           </div>
-          <div className="space-y-2.5">
+          <div className="space-y-2.5" suppressHydrationWarning>
             <Label htmlFor="confirmPassword" className="text-sm font-medium">Confirm Password</Label>
             <Input
               id="confirmPassword"

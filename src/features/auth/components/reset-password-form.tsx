@@ -22,14 +22,14 @@ export function ResetPasswordForm() {
           Enter your new password below
         </CardDescription>
       </CardHeader>
-      <form action={formAction}>
+      <form action={formAction} suppressHydrationWarning>
         <CardContent className="space-y-5 px-8">
           {state?.error && (
             <div className="p-3 text-sm text-destructive bg-destructive/10 rounded-lg border border-destructive/20">
               {state.error}
             </div>
           )}
-          <div className="space-y-2.5">
+          <div className="space-y-2.5" suppressHydrationWarning>
             <Label htmlFor="password" className="text-sm font-medium">New Password</Label>
             <Input
               id="password"
@@ -42,7 +42,7 @@ export function ResetPasswordForm() {
               suppressHydrationWarning
             />
           </div>
-          <div className="space-y-2.5">
+          <div className="space-y-2.5" suppressHydrationWarning>
             <Label htmlFor="confirmPassword" className="text-sm font-medium">Confirm Password</Label>
             <Input
               id="confirmPassword"

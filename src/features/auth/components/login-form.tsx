@@ -26,7 +26,7 @@ export function LoginForm() {
           Enter your credentials to access your account
         </CardDescription>
       </CardHeader>
-      <form action={formAction}>
+      <form action={formAction} suppressHydrationWarning>
         <CardContent className="space-y-5 px-8">
           {state?.error && (
             <div className="p-3 text-sm text-destructive bg-destructive/10 rounded-lg border border-destructive/20">
@@ -49,7 +49,7 @@ export function LoginForm() {
               <p className="text-sm text-destructive">{emailError}</p>
             )}
           </div>
-          <div className="space-y-2.5">
+          <div className="space-y-2.5" suppressHydrationWarning>
             <div className="flex items-center justify-between">
               <Label htmlFor="password" className="text-sm font-medium">Password</Label>
               <Link href="/forgot-password" className="text-sm text-primary hover:text-primary/80 hover:underline transition-colors">
