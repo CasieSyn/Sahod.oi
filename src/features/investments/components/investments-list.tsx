@@ -82,21 +82,21 @@ export function InvestmentsList({ investments, stats, remindersMap, categories =
       {/* Stats Cards */}
       <div className="grid gap-2 sm:gap-4 grid-cols-2 lg:grid-cols-4">
         <ModernStatsCard
-          title="Total Invested"
+          title="Total Capital"
           value={`₱${stats.totalInvested.toLocaleString("en-PH", { minimumFractionDigits: 0 })}`}
-          description="Capital deployed"
+          description="Amount invested"
           icon={PieChart}
         />
         <ModernStatsCard
-          title="Current Value"
-          value={`₱${stats.currentValue.toLocaleString("en-PH", { minimumFractionDigits: 0 })}`}
-          description="Portfolio value"
+          title="Total Returns"
+          value={`₱${stats.totalReturns.toLocaleString("en-PH", { minimumFractionDigits: 0 })}`}
+          description="Dividends & interest received"
           icon={TrendingUp}
         />
         <ModernStatsCard
-          title="Total Returns"
+          title="Net Profit"
           value={`${isPositiveReturn ? "+" : "-"}₱${Math.abs(stats.totalReturns).toLocaleString("en-PH", { minimumFractionDigits: 0 })}`}
-          description={isPositiveReturn ? "Profit" : "Loss"}
+          description={isPositiveReturn ? "Total earnings" : "Total loss"}
           icon={isPositiveReturn ? TrendingUp : TrendingDown}
           trend={{
             value: stats.returnPercentage,
@@ -311,8 +311,8 @@ export function InvestmentsList({ investments, stats, remindersMap, categories =
 
       {/* Add/Edit Dialog */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
+        <DialogContent className="max-w-3xl flex flex-col max-h-[85vh] sm:max-h-[90vh]">
+          <DialogHeader className="flex-shrink-0">
             <DialogTitle>
               {selectedInvestment ? "Edit Investment" : "Add Investment"}
             </DialogTitle>
@@ -320,12 +320,14 @@ export function InvestmentsList({ investments, stats, remindersMap, categories =
               {selectedInvestment ? "Update your investment details below." : "Add a new investment to track your portfolio."}
             </DialogDescription>
           </DialogHeader>
-          <InvestmentForm
-            investment={selectedInvestment}
-            parentInvestments={parentInvestments}
-            onSuccess={handleSuccess}
-            onCancel={handleCancel}
-          />
+          <div className="flex-1 overflow-y-auto pr-2 -mr-2">
+            <InvestmentForm
+              investment={selectedInvestment}
+              parentInvestments={parentInvestments}
+              onSuccess={handleSuccess}
+              onCancel={handleCancel}
+            />
+          </div>
         </DialogContent>
       </Dialog>
     </div>

@@ -51,7 +51,7 @@ export function RecentRecords({ records }: RecentRecordsProps) {
           <p className="text-sm font-medium text-foreground">No records yet</p>
           <p className="text-xs text-muted-foreground mt-1">Start by adding your first pay record</p>
           <Button asChild size="sm" className="mt-4">
-            <Link href="/records/new">Add Record</Link>
+            <Link href="/records">Add Record</Link>
           </Button>
         </div>
       ) : (

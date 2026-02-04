@@ -43,8 +43,8 @@ export function InvestmentReturnsChart({ investments }: InvestmentReturnsChartPr
       return sum + Number(child.amount);
     }, 0) || 0;
 
-    // Determine if investment is profitable (returns > capital)
-    const isProfitable = totalReturns > capital;
+    // Has received any returns
+    const hasReturns = totalReturns > 0;
 
     return {
       // Shorter name for mobile
@@ -52,16 +52,15 @@ export function InvestmentReturnsChart({ investments }: InvestmentReturnsChartPr
       fullName: inv.name,
       capital,
       returns: totalReturns,
-      netProfit: totalReturns - capital,
-      isProfitable,
+      hasReturns,
     };
   });
 
   // Calculate totals for summary
   const totalCapital = chartData.reduce((sum, d) => sum + d.capital, 0);
   const totalReturns = chartData.reduce((sum, d) => sum + d.returns, 0);
-  const totalNetProfit = totalReturns - totalCapital;
-  const isOverallProfitable = totalNetProfit > 0;
+  // Return percentage: how much you've earned back from your capital
+  const returnPercentage = totalCapital > 0 ? (totalReturns / totalCapital) * 100 : 0;
 
   return (
     <ModernCard>
@@ -70,20 +69,24 @@ export function InvestmentReturnsChart({ investments }: InvestmentReturnsChartPr
           <div>
             <ModernCardTitle>Returns Overview</ModernCardTitle>
             <ModernCardDescription>
-              Total returns per investment
+              Dividends & interest received per investment
             </ModernCardDescription>
           </div>
           <div className="text-left sm:text-right">
-            <p className="text-xs text-muted-foreground">Net Profit</p>
-            <p className={`text-base sm:text-lg font-bold ${isOverallProfitable ? 'text-success' : 'text-danger'}`}>
-              {totalNetProfit >= 0 ? '+' : ''}₱{totalNetProfit.toLocaleString('en-PH', { minimumFractionDigits: 0 })}
+            <p className="text-xs text-muted-foreground">Total Returns</p>
+            <p className={`text-base sm:text-lg font-bold ${totalReturns > 0 ? 'text-success' : 'text-muted-foreground'}`}>
+              ₱{totalReturns.toLocaleString('en-PH', { minimumFractionDigits: 0 })}
+              {returnPercentage > 0 && (
+                <span className="text-xs ml-1">({returnPercentage.toFixed(1)}%)</span>
+              )}
             </p>
           </div>
         </div>
       </ModernCardHeader>
       <ModernCardContent className="pt-2 px-1 sm:px-4">
-        <ChartContainer config={chartConfig} className="h-[200px] sm:h-[250px] w-full">
-          <BarChart data={chartData} margin={{ left: -10, right: 4, top: 8, bottom: 0 }}>
+        <div className="overflow-x-auto -mx-1 px-1 scrollbar-thin scrollbar-thumb-muted scrollbar-track-transparent">
+          <ChartContainer config={chartConfig} className="h-[200px] sm:h-[250px] w-full min-w-[400px]">
+            <BarChart data={chartData} margin={{ left: -10, right: 4, top: 8, bottom: 0 }}>
             <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border)" strokeOpacity={0.5} />
             <XAxis
               dataKey="name"
@@ -114,6 +117,7 @@ export function InvestmentReturnsChart({ investments }: InvestmentReturnsChartPr
                 if (!active || !payload || !payload.length) return null;
 
                 const data = payload[0].payload;
+                const returnRate = data.capital > 0 ? (data.returns / data.capital) * 100 : 0;
                 return (
                   <div className="rounded-md border border-border bg-card p-3 shadow-card">
                     <p className="font-semibold text-foreground mb-2">{data.fullName}</p>
@@ -124,12 +128,9 @@ export function InvestmentReturnsChart({ investments }: InvestmentReturnsChartPr
                       </div>
                       <div className="flex justify-between gap-4">
                         <span className="text-muted-foreground">Returns:</span>
-                        <span className="font-medium">₱{data.returns.toLocaleString('en-PH', { minimumFractionDigits: 0 })}</span>
-                      </div>
-                      <div className="flex justify-between gap-4 border-t border-border pt-1 mt-1">
-                        <span className="text-muted-foreground">Net:</span>
-                        <span className={`font-semibold ${data.isProfitable ? 'text-success' : 'text-danger'}`}>
-                          {data.netProfit >= 0 ? '+' : ''}₱{data.netProfit.toLocaleString('en-PH', { minimumFractionDigits: 0 })}
+                        <span className={`font-medium ${data.hasReturns ? 'text-success' : ''}`}>
+                          ₱{data.returns.toLocaleString('en-PH', { minimumFractionDigits: 0 })}
+                          {returnRate > 0 && <span className="text-xs ml-1">({returnRate.toFixed(1)}%)</span>}
                         </span>
                       </div>
                     </div>
@@ -141,12 +142,13 @@ export function InvestmentReturnsChart({ investments }: InvestmentReturnsChartPr
               {chartData.map((entry, index) => (
                 <Cell
                   key={`cell-${index}`}
-                  fill={entry.isProfitable ? "var(--success)" : "var(--warning)"}
+                  fill={entry.hasReturns ? "var(--success)" : "var(--muted)"}
                 />
               ))}
-            </Bar>
-          </BarChart>
-        </ChartContainer>
+              </Bar>
+            </BarChart>
+          </ChartContainer>
+        </div>
       </ModernCardContent>
     </ModernCard>
   );

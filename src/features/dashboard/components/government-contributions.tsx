@@ -10,6 +10,11 @@ interface GovernmentContributionsProps {
 
 // 2025 SSS Contribution Table (15% total: 5% employee, 10% employer)
 const calculateSSS = (monthlySalary: number) => {
+  // No contributions if no salary
+  if (!monthlySalary || monthlySalary <= 0) {
+    return { msc: 0, employee: 0, employer: 0, total: 0 };
+  }
+
   const brackets = [
     { min: 0, max: 4249.99, msc: 4000, employee: 180, employer: 360 },
     { min: 4250, max: 4749.99, msc: 4500, employee: 202.50, employer: 405 },
@@ -81,6 +86,11 @@ const calculateSSS = (monthlySalary: number) => {
 
 // PhilHealth 2024-2025 (5% rate)
 const calculatePhilHealth = (monthlySalary: number) => {
+  // No contributions if no salary
+  if (!monthlySalary || monthlySalary <= 0) {
+    return { base: 0, employee: 0, employer: 0, total: 0 };
+  }
+
   const floor = 10000;
   const ceiling = 100000;
   const rate = 0.05;
@@ -98,6 +108,11 @@ const calculatePhilHealth = (monthlySalary: number) => {
 
 // Pag-IBIG 2024-2025
 const calculatePagIbig = (monthlySalary: number) => {
+  // No contributions if no salary
+  if (!monthlySalary || monthlySalary <= 0) {
+    return { base: 0, employee: 0, employer: 0, total: 0 };
+  }
+
   const mfs = 10000; // Maximum Fund Salary
   const base = monthlySalary > mfs ? mfs : monthlySalary;
   const rate = monthlySalary <= 1500 ? 0.01 : 0.02;

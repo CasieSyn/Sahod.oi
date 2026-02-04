@@ -80,23 +80,18 @@ export function InvestmentGrowthChart({ investments }: InvestmentGrowthChartProp
       cumulativeReturns += tx.amount;
     }
 
-    const totalValue = cumulativeReturns;
-    const isProfitable = totalValue > cumulativeCapital;
-
     return {
       date: format(tx.date, "MMM yyyy"),
       fullDate: format(tx.date, "MMM d, yyyy"),
       capital: cumulativeCapital,
-      totalValue: totalValue,
-      netProfit: totalValue - cumulativeCapital,
-      isProfitable,
+      returns: cumulativeReturns,
     };
   });
 
   // Calculate latest values for summary
   const latestData = chartData[chartData.length - 1];
   const latestCapital = latestData?.capital || 0;
-  const latestReturns = latestData?.totalValue || 0;
+  const latestReturns = latestData?.returns || 0;
 
   // If no data, show empty state
   if (chartData.length === 0) {
@@ -151,8 +146,9 @@ export function InvestmentGrowthChart({ investments }: InvestmentGrowthChartProp
         </div>
       </div>
       <ModernCardContent className="pt-4 px-1 sm:px-4">
-        <ChartContainer config={chartConfig} className="h-[160px] sm:h-[200px] w-full">
-          <AreaChart data={chartData} margin={{ left: -10, right: 4, top: 8, bottom: 0 }}>
+        <div className="overflow-x-auto -mx-1 px-1 scrollbar-thin scrollbar-thumb-muted scrollbar-track-transparent">
+          <ChartContainer config={chartConfig} className="h-[160px] sm:h-[200px] w-full min-w-[400px]">
+            <AreaChart data={chartData} margin={{ left: -10, right: 4, top: 8, bottom: 0 }}>
             <defs>
               <linearGradient id="capitalGradient" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0%" stopColor="hsl(265 50% 45%)" stopOpacity={0.3} />
@@ -189,6 +185,7 @@ export function InvestmentGrowthChart({ investments }: InvestmentGrowthChartProp
                 if (!active || !payload || !payload.length) return null;
 
                 const data = payload[0].payload;
+                const returnRate = data.capital > 0 ? (data.returns / data.capital) * 100 : 0;
                 return (
                   <div className="rounded-md border border-border bg-card p-3 shadow-card">
                     <p className="font-semibold text-foreground mb-2">{data.fullDate}</p>
@@ -199,12 +196,9 @@ export function InvestmentGrowthChart({ investments }: InvestmentGrowthChartProp
                       </div>
                       <div className="flex justify-between gap-4">
                         <span className="text-muted-foreground">Returns:</span>
-                        <span className="font-medium">₱{data.totalValue.toLocaleString('en-PH', { minimumFractionDigits: 0 })}</span>
-                      </div>
-                      <div className="flex justify-between gap-4 border-t border-border pt-1 mt-1">
-                        <span className="text-muted-foreground">Net:</span>
-                        <span className={`font-semibold ${data.isProfitable ? 'text-success' : 'text-danger'}`}>
-                          {data.netProfit >= 0 ? '+' : ''}₱{data.netProfit.toLocaleString('en-PH', { minimumFractionDigits: 0 })}
+                        <span className={`font-medium ${data.returns > 0 ? 'text-success' : ''}`}>
+                          ₱{data.returns.toLocaleString('en-PH', { minimumFractionDigits: 0 })}
+                          {returnRate > 0 && <span className="text-xs ml-1">({returnRate.toFixed(1)}%)</span>}
                         </span>
                       </div>
                     </div>
@@ -220,16 +214,17 @@ export function InvestmentGrowthChart({ investments }: InvestmentGrowthChartProp
               fill="url(#capitalGradient)"
               strokeWidth={2}
             />
-            {/* Total returns line */}
+            {/* Returns line */}
             <Area
               type="monotone"
-              dataKey="totalValue"
+              dataKey="returns"
               stroke="var(--success)"
               fill="url(#returnsGradient)"
               strokeWidth={2}
-            />
-          </AreaChart>
-        </ChartContainer>
+              />
+            </AreaChart>
+          </ChartContainer>
+        </div>
       </ModernCardContent>
     </ModernCard>
   );

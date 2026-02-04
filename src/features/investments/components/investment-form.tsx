@@ -166,36 +166,18 @@ export function InvestmentForm({ investment, parentInvestments = [], onSuccess, 
         </div>
       </div>
 
-      <div className={isParentInvestment ? "grid grid-cols-2 gap-4" : ""}>
-        <div className="space-y-2">
-          <Label htmlFor="amount">{isParentInvestment ? "Amount *" : "Amount Received *"}</Label>
-          <CurrencyInput
-            id="amount"
-            name="amount"
-            placeholder="0.00"
-            defaultValue={investment?.amount}
-            disabled={pending}
-            className={fieldErrors.amount ? "border-destructive" : ""}
-            aria-invalid={!!fieldErrors.amount}
-          />
-          {fieldErrors.amount && <p className="text-sm text-destructive">{fieldErrors.amount}</p>}
-        </div>
-
-        {/* Current Value - only for parent/standalone investments */}
-        {isParentInvestment && (
-          <div className="space-y-2">
-            <Label htmlFor="current_value">Current Value</Label>
-            <CurrencyInput
-              id="current_value"
-              name="current_value"
-              placeholder="0.00"
-              defaultValue={investment?.current_value || ""}
-              disabled={pending}
-              className={fieldErrors.current_value ? "border-destructive" : ""}
-            />
-            <p className="text-xs text-muted-foreground">For tracking value changes over time</p>
-          </div>
-        )}
+      <div className="space-y-2">
+        <Label htmlFor="amount">{isParentInvestment ? "Amount *" : "Amount Received *"}</Label>
+        <CurrencyInput
+          id="amount"
+          name="amount"
+          placeholder="0.00"
+          defaultValue={investment?.amount}
+          disabled={pending}
+          className={fieldErrors.amount ? "border-destructive" : ""}
+          aria-invalid={!!fieldErrors.amount}
+        />
+        {fieldErrors.amount && <p className="text-sm text-destructive">{fieldErrors.amount}</p>}
       </div>
 
       <div className="grid grid-cols-2 gap-4">

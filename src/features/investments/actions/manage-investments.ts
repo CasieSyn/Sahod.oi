@@ -119,7 +119,7 @@ export async function getInvestmentStats(): Promise<InvestmentStats> {
 
   const { data, error } = await supabase
     .from("investments")
-    .select("amount, current_value, transaction_type, investment_type")
+    .select("amount, transaction_type, investment_type")
     .limit(1000);
 
   if (error || !data) {
@@ -135,72 +135,70 @@ export async function getInvestmentStats(): Promise<InvestmentStats> {
     };
   }
 
-  // Calculate totals
+  // Simplified calculations:
+  // - totalInvested: Sum of all "buy" transactions (capital deployed)
+  // - totalReturns: Sum of all "dividend" and "interest" transactions (actual returns received)
+  // - currentValue: Same as totalInvested (we're not tracking market value changes)
   let totalInvested = 0;
-  let currentValue = 0;
+  let totalReturns = 0;
 
   // Group by type
-  const byTypeMap = new Map<string, { invested: number; currentValue: number; count: number }>();
+  const byTypeMap = new Map<string, { invested: number; returns: number; count: number }>();
 
   data.forEach((investment) => {
     const amount = Number(investment.amount);
-    const value = investment.current_value ? Number(investment.current_value) : amount;
 
     // Update totals based on transaction type
     if (investment.transaction_type === "buy") {
       totalInvested += amount;
-      currentValue += value;
     } else if (investment.transaction_type === "sell") {
+      // Selling reduces your invested capital
       totalInvested -= amount;
-      currentValue -= value;
     } else if (investment.transaction_type === "dividend" || investment.transaction_type === "interest") {
-      currentValue += amount;
+      // These are actual returns received
+      totalReturns += amount;
     }
 
     // Group by type
     const typeData = byTypeMap.get(investment.investment_type) || {
       invested: 0,
-      currentValue: 0,
+      returns: 0,
       count: 0,
     };
 
     if (investment.transaction_type === "buy") {
       typeData.invested += amount;
-      typeData.currentValue += value;
       typeData.count += 1;
     } else if (investment.transaction_type === "sell") {
       typeData.invested -= amount;
-      typeData.currentValue -= value;
       typeData.count -= 1;
-    } else {
-      typeData.currentValue += amount;
+    } else if (investment.transaction_type === "dividend" || investment.transaction_type === "interest") {
+      typeData.returns += amount;
     }
 
     byTypeMap.set(investment.investment_type, typeData);
   });
 
-  const totalReturns = currentValue - totalInvested;
-  // Handle edge cases: zero, negative, or very small totalInvested values
+  // Return percentage is based on actual returns vs invested capital
   let returnPercentage = 0;
   if (totalInvested > 0) {
     returnPercentage = (totalReturns / totalInvested) * 100;
-  } else if (totalInvested < 0) {
-    // All sold: invert the percentage (negative base means returns are inverted)
-    returnPercentage = totalReturns !== 0 ? (totalReturns / Math.abs(totalInvested)) * -100 : 0;
   }
-  // Round to 2 decimal places to avoid floating-point precision issues
+  // Round to 2 decimal places
   returnPercentage = Math.round(returnPercentage * 100) / 100;
 
   const byType = Array.from(byTypeMap.entries())
     .map(([type, data]) => ({
       type,
-      ...data,
+      invested: data.invested,
+      currentValue: data.invested, // Same as invested (simplified)
+      count: data.count,
     }))
     .filter((item) => item.count > 0);
 
   return {
     totalInvested,
-    currentValue,
+    currentValue: totalInvested, // Same as invested (simplified)
     totalReturns,
     returnPercentage,
     byType,
