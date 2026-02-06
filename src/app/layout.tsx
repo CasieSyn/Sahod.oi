@@ -11,10 +11,38 @@ const inter = Inter({
 
 export const metadata: Metadata = {
   title: "Sahod.io - Philippine Salary Tracker & Budget Planner",
-  description: "Track your sahod (salary), manage SSS, PhilHealth, Pag-IBIG deductions, and budget your income with the 50/30/20 rule. Made for Filipino employees.",
+  description:
+    "Track your sahod (salary), manage SSS, PhilHealth, Pag-IBIG deductions, and budget your income with the 50/30/20 rule. Made for Filipino employees.",
   icons: {
     icon: "/Logo.png",
   },
+  openGraph: {
+    title: "Sahod.io - Philippine Salary Tracker & Budget Planner",
+    description:
+      "Auto-compute SSS, PhilHealth, and Pag-IBIG deductions. Budget with the 50/30/20 rule. Track investments and never miss a deadline. Free forever.",
+    url: "https://sahod.io",
+    siteName: "Sahod.io",
+    type: "website",
+    locale: "en_PH",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Sahod.io - Philippine Salary Tracker & Budget Planner",
+    description:
+      "Auto-compute SSS, PhilHealth, and Pag-IBIG deductions. Budget with the 50/30/20 rule. Free forever.",
+  },
+  keywords: [
+    "salary tracker",
+    "sahod",
+    "Philippine payroll",
+    "SSS contribution",
+    "PhilHealth",
+    "Pag-IBIG",
+    "budget planner",
+    "50/30/20 rule",
+    "Filipino employees",
+    "13th month pay",
+  ],
 };
 
 export default function RootLayout({
