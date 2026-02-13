@@ -2,9 +2,18 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
+const PESO_POSITIONS = [
+  { left: "10%", delay: "0s", duration: "8s", size: "text-xl" },
+  { left: "25%", delay: "2s", duration: "10s", size: "text-3xl" },
+  { left: "45%", delay: "4s", duration: "7s", size: "text-lg" },
+  { left: "65%", delay: "1s", duration: "9s", size: "text-2xl" },
+  { left: "80%", delay: "3s", duration: "11s", size: "text-xl" },
+  { left: "92%", delay: "5s", duration: "8s", size: "text-3xl" },
+];
+
 export function CtaSection() {
   return (
-    <section className="relative py-20 lg:py-28 overflow-hidden bg-gradient-to-br from-[#212a3a] via-[#1a2332] to-[#0f1923] dark:from-[#0c1427] dark:via-[#111d33] dark:to-[#0a1020]">
+    <section className="relative py-20 lg:py-28 overflow-hidden cta-gradient">
       {/* Dot pattern overlay */}
       <div
         className="absolute inset-0 opacity-10"
@@ -17,6 +26,21 @@ export function CtaSection() {
 
       {/* Emerald glow */}
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[300px] rounded-full bg-primary/10 blur-[120px] pointer-events-none" />
+
+      {/* Floating peso signs */}
+      {PESO_POSITIONS.map((pos, i) => (
+        <span
+          key={i}
+          className={`absolute bottom-0 ${pos.size} text-white/[0.06] font-bold select-none pointer-events-none`}
+          style={{
+            left: pos.left,
+            animation: `floatUp ${pos.duration} ease-in-out infinite`,
+            animationDelay: pos.delay,
+          }}
+        >
+          ₱
+        </span>
+      ))}
 
       <div className="relative mx-auto max-w-2xl px-4 sm:px-6 lg:px-8 text-center">
         <h2 className="font-display text-3xl lg:text-4xl font-bold text-white">

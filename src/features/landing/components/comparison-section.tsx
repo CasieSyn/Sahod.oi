@@ -56,10 +56,18 @@ export function ComparisonSection() {
               </h3>
             </div>
             <ul className="space-y-4">
-              {spreadsheet.painPoints.map((point) => {
+              {spreadsheet.painPoints.map((point, i) => {
                 const Icon = point.icon;
                 return (
-                  <li key={point.text} className="flex items-start gap-3">
+                  <li
+                    key={point.text}
+                    className="flex items-start gap-3"
+                    style={{
+                      opacity: isVisible ? 1 : 0,
+                      transform: isVisible ? "translateX(0)" : "translateX(-12px)",
+                      transition: `all 0.5s ease-out ${i * 100 + 300}ms`,
+                    }}
+                  >
                     <Icon className="h-5 w-5 text-danger shrink-0 mt-0.5" />
                     <span className="text-muted-foreground text-sm leading-relaxed">
                       {point.text}
@@ -70,11 +78,11 @@ export function ComparisonSection() {
             </ul>
           </div>
 
-          {/* Sahod.io card — benefits */}
+          {/* Sahod.io card — benefits with gradient border */}
           <div
             className={cn(
-              "bg-card border-2 border-primary/30 rounded-xl p-8 transition-all duration-700",
-              "relative overflow-hidden"
+              "gradient-border rounded-xl p-8 transition-all duration-700",
+              "relative bg-card"
             )}
             style={{
               opacity: isVisible ? 1 : 0,
@@ -95,11 +103,26 @@ export function ComparisonSection() {
                 </h3>
               </div>
               <ul className="space-y-4">
-                {sahodio.benefits.map((benefit) => {
+                {sahodio.benefits.map((benefit, i) => {
                   const Icon = benefit.icon;
                   return (
-                    <li key={benefit.text} className="flex items-start gap-3">
-                      <Icon className="h-5 w-5 text-primary shrink-0 mt-0.5" />
+                    <li
+                      key={benefit.text}
+                      className="flex items-start gap-3"
+                      style={{
+                        opacity: isVisible ? 1 : 0,
+                        transform: isVisible ? "translateX(0)" : "translateX(12px)",
+                        transition: `all 0.5s ease-out ${i * 100 + 400}ms`,
+                      }}
+                    >
+                      <span
+                        className="shrink-0 mt-0.5 inline-flex w-5 h-5 items-center justify-center"
+                        style={{
+                          animation: isVisible ? `checkBounce 0.5s ease-out ${i * 100 + 600}ms both` : "none",
+                        }}
+                      >
+                        <Icon className="h-5 w-5 text-primary" />
+                      </span>
                       <span className="text-foreground text-sm leading-relaxed">
                         {benefit.text}
                       </span>

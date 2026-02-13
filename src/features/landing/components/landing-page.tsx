@@ -1,7 +1,7 @@
 import { Plus_Jakarta_Sans } from "next/font/google";
 import { LandingNav } from "./landing-nav";
 import { HeroSection } from "./hero-section";
-import { FeaturesSection } from "./features-section";
+import { FeatureDeepDive } from "./feature-deep-dive";
 import { ComparisonSection } from "./comparison-section";
 import { HowItWorksSection } from "./how-it-works-section";
 import { PricingSection } from "./pricing-section";
@@ -21,7 +21,7 @@ export function LandingPage() {
       <LandingNav />
       <main>
         <HeroSection />
-        <FeaturesSection />
+        <FeatureDeepDive />
         <ComparisonSection />
         <HowItWorksSection />
         <PricingSection />

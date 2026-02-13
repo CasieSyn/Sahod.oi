@@ -150,6 +150,51 @@ export const FAQ_ITEMS = [
   },
 ] as const;
 
+export const FEATURE_DEEP_DIVE = [
+  {
+    badge: "Salary Records",
+    icon: Receipt,
+    title: "Every Cutoff, Auto-Computed",
+    description:
+      "Log basic salary, overtime, holiday pay, and 13th month. Government deductions compute instantly from the latest tables.",
+    subFeatures: [
+      { label: "SSS", description: "Auto-computed from latest contribution table" },
+      { label: "PhilHealth", description: "Premium rate auto-applied" },
+      { label: "Pag-IBIG", description: "Mandatory & MP2 contributions" },
+      { label: "Withholding Tax", description: "BIR tax table integrated" },
+    ],
+    mockup: "salary" as const,
+  },
+  {
+    badge: "Budget Planning",
+    icon: PiggyBank,
+    title: "The 50/30/20 Rule, One Click",
+    description:
+      "Allocate every peso with purpose. Set up the 50/30/20 rule instantly, or customize categories to match your lifestyle.",
+    subFeatures: [
+      { label: "Needs (50%)", description: "Rent, utilities, groceries" },
+      { label: "Wants (30%)", description: "Dining, entertainment, shopping" },
+      { label: "Savings (20%)", description: "Emergency fund, investments" },
+      { label: "Custom splits", description: "Adjust percentages freely" },
+    ],
+    mockup: "budget" as const,
+  },
+  {
+    badge: "Investments & Reminders",
+    icon: TrendingUp,
+    title: "Track Growth, Never Miss a Deadline",
+    description:
+      "Monitor stocks, crypto, mutual funds, and real estate in one dashboard. Set recurring reminders so you never miss a payment.",
+    subFeatures: [
+      { label: "Multi-asset", description: "Stocks, crypto, mutual funds, real estate" },
+      { label: "Reminders", description: "Bills, contributions, salary dates" },
+      { label: "Returns", description: "Track gains across all investments" },
+      { label: "Timeline", description: "Full history of every transaction" },
+    ],
+    mockup: "investments" as const,
+  },
+] as const;
+
 export const FOOTER_LINKS = {
   product: [
     { label: "Features", href: "#features" },
@@ -158,8 +203,8 @@ export const FOOTER_LINKS = {
     { label: "FAQ", href: "#faq" },
   ],
   legal: [
-    { label: "Privacy Policy", href: "#" },
-    { label: "Terms of Service", href: "#" },
+    { label: "Privacy Policy", href: "/privacy" },
+    { label: "Terms of Service", href: "/terms" },
   ],
   account: [
     { label: "Log in", href: "/login" },

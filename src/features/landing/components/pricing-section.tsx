@@ -34,7 +34,7 @@ export function PricingSection() {
           </p>
         </div>
 
-        {/* Pricing card */}
+        {/* Pricing card with shine effect */}
         <div
           className="max-w-md mx-auto transition-all duration-700"
           style={{
@@ -43,7 +43,7 @@ export function PricingSection() {
             transitionDelay: "150ms",
           }}
         >
-          <div className="bg-card border-2 border-primary/30 rounded-xl p-8 relative overflow-hidden">
+          <div className="card-shine gradient-border bg-card rounded-xl p-8 relative">
             {/* Corner glow */}
             <div className="absolute -top-16 -right-16 w-40 h-40 bg-primary/5 blur-3xl rounded-full pointer-events-none" />
 
@@ -66,11 +66,26 @@ export function PricingSection() {
                 </p>
               </div>
 
-              {/* Feature list */}
+              {/* Feature list with staggered checks */}
               <ul className="space-y-3 mb-8">
-                {PRICING.features.map((feature) => (
-                  <li key={feature} className="flex items-center gap-3">
-                    <Check className="h-4 w-4 text-primary shrink-0" />
+                {PRICING.features.map((feature, i) => (
+                  <li
+                    key={feature}
+                    className="flex items-center gap-3"
+                    style={{
+                      opacity: isVisible ? 1 : 0,
+                      transform: isVisible ? "translateX(0)" : "translateX(-8px)",
+                      transition: `all 0.4s ease-out ${i * 50 + 300}ms`,
+                    }}
+                  >
+                    <span
+                      className="inline-flex w-4 h-4 items-center justify-center shrink-0"
+                      style={{
+                        animation: isVisible ? `checkBounce 0.4s ease-out ${i * 50 + 400}ms both` : "none",
+                      }}
+                    >
+                      <Check className="h-4 w-4 text-primary" />
+                    </span>
                     <span className="text-foreground text-sm">{feature}</span>
                   </li>
                 ))}
