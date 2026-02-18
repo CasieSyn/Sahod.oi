@@ -78,6 +78,8 @@ const investmentTypeEnum = z.enum([
   "bonds",
   "mutual_funds",
   "business",
+  "profit_share_12m",
+  "profit_share_16m",
   "other",
 ]);
 

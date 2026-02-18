@@ -27,13 +27,17 @@ const FILTER_TYPES = [
 const currentYear = new Date().getFullYear();
 const YEARS = [currentYear - 1, currentYear, currentYear + 1];
 
-export function DateFilter() {
+interface DateFilterProps {
+  defaultFilterType?: string;
+}
+
+export function DateFilter({ defaultFilterType = "month" }: DateFilterProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const pathname = usePathname();
 
   const [mounted, setMounted] = useState(false);
-  const [filterType, setFilterType] = useState(searchParams.get("filterType") || "month");
+  const [filterType, setFilterType] = useState(searchParams.get("filterType") || defaultFilterType);
   const [month, setMonth] = useState(searchParams.get("month") || (new Date().getMonth() + 1).toString());
   const [year, setYear] = useState(searchParams.get("year") || currentYear.toString());
   const [startMonth, setStartMonth] = useState(searchParams.get("startMonth") || "1");

@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { Plus, TrendingUp, TrendingDown, PieChart, Bell } from "lucide-react";
+import { Plus, TrendingUp, TrendingDown, PieChart, Bell, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
@@ -18,6 +18,7 @@ import { InvestmentCard } from "./investment-card";
 import { InvestmentReturnsChart } from "./investment-returns-chart";
 import { InvestmentGrowthChart } from "./investment-growth-chart";
 import { getParentInvestments } from "../actions/manage-investments";
+import { exportInvestmentsToExcel } from "../utils/export-investments";
 import type { Investment, InvestmentStats, Reminder, Category } from "@/types";
 
 type LinkedReminder = Pick<Reminder, "id" | "title" | "reminder_date" | "status">;
@@ -65,20 +66,6 @@ export function InvestmentsList({ investments, stats, remindersMap, categories =
 
   return (
     <div className="space-y-4 sm:space-y-6">
-      {/* Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-xl font-semibold text-foreground">Investments</h1>
-          <p className="text-sm text-muted-foreground mt-0.5">
-            Track your investment portfolio and returns
-          </p>
-        </div>
-        <Button onClick={() => setDialogOpen(true)}>
-          <Plus className="size-4 mr-2" />
-          Add Investment
-        </Button>
-      </div>
-
       {/* Stats Cards */}
       <div className="grid gap-2 sm:gap-4 grid-cols-2 lg:grid-cols-4">
         <ModernStatsCard
@@ -88,15 +75,15 @@ export function InvestmentsList({ investments, stats, remindersMap, categories =
           icon={PieChart}
         />
         <ModernStatsCard
-          title="Total Returns"
-          value={`₱${stats.totalReturns.toLocaleString("en-PH", { minimumFractionDigits: 0 })}`}
+          title="Total Payouts"
+          value={`₱${stats.totalPayouts.toLocaleString("en-PH", { minimumFractionDigits: 0 })}`}
           description="Dividends & interest received"
           icon={TrendingUp}
         />
         <ModernStatsCard
           title="Net Profit"
           value={`${isPositiveReturn ? "+" : "-"}₱${Math.abs(stats.totalReturns).toLocaleString("en-PH", { minimumFractionDigits: 0 })}`}
-          description={isPositiveReturn ? "Total earnings" : "Total loss"}
+          description={isPositiveReturn ? "Total earnings" : "Pending capital gains"}
           icon={isPositiveReturn ? TrendingUp : TrendingDown}
           trend={{
             value: stats.returnPercentage,
@@ -123,11 +110,23 @@ export function InvestmentsList({ investments, stats, remindersMap, categories =
       <div className="space-y-4">
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">All Investments</h2>
-          {investments.length > 0 && (
-            <p className="text-sm text-muted-foreground">
-              {investments.length} {investments.length === 1 ? 'investment' : 'investments'}
-            </p>
-          )}
+          <div className="flex items-center gap-2">
+            {investments.length > 0 && (
+              <p className="text-sm text-muted-foreground">
+                {investments.length} {investments.length === 1 ? 'investment' : 'investments'}
+              </p>
+            )}
+            {investments.length > 0 && (
+              <Button size="sm" variant="outline" onClick={() => exportInvestmentsToExcel(investments)}>
+                <Download className="size-4 mr-2" />
+                Export
+              </Button>
+            )}
+            <Button size="sm" onClick={() => setDialogOpen(true)}>
+              <Plus className="size-4 mr-2" />
+              Add Investment
+            </Button>
+          </div>
         </div>
 
         {investments.length === 0 ? (
@@ -256,6 +255,8 @@ export function InvestmentsList({ investments, stats, remindersMap, categories =
                                   bonds: "Bonds",
                                   mutual_funds: "Mutual Funds",
                                   business: "Business",
+                                  profit_share_12m: "Profit-Share (12m)",
+                                  profit_share_16m: "Profit-Share (16m)",
                                   other: "Other",
                                 };
 
@@ -311,7 +312,7 @@ export function InvestmentsList({ investments, stats, remindersMap, categories =
 
       {/* Add/Edit Dialog */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="max-w-3xl flex flex-col max-h-[85vh] sm:max-h-[90vh]">
+        <DialogContent className="max-w-3xl flex flex-col max-h-[calc(100vh-2rem)] overflow-hidden">
           <DialogHeader className="flex-shrink-0">
             <DialogTitle>
               {selectedInvestment ? "Edit Investment" : "Add Investment"}

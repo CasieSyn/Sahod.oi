@@ -38,9 +38,11 @@ export function InvestmentReturnsChart({ investments }: InvestmentReturnsChartPr
   const chartData = investments.map((inv) => {
     const capital = Number(inv.amount);
 
-    // Sum up all child returns (interest/dividend payments)
     const totalReturns = inv.children?.reduce((sum, child) => {
-      return sum + Number(child.amount);
+      if (child.transaction_type === "dividend" || child.transaction_type === "interest") {
+        return sum + Number(child.amount);
+      }
+      return sum;
     }, 0) || 0;
 
     // Has received any returns
@@ -59,8 +61,8 @@ export function InvestmentReturnsChart({ investments }: InvestmentReturnsChartPr
   // Calculate totals for summary
   const totalCapital = chartData.reduce((sum, d) => sum + d.capital, 0);
   const totalReturns = chartData.reduce((sum, d) => sum + d.returns, 0);
-  // Return percentage: how much you've earned back from your capital
-  const returnPercentage = totalCapital > 0 ? (totalReturns / totalCapital) * 100 : 0;
+  const netProfit = totalReturns - totalCapital;
+  const returnPercentage = totalCapital > 0 ? (netProfit / totalCapital) * 100 : 0;
 
   return (
     <ModernCard>
@@ -84,8 +86,7 @@ export function InvestmentReturnsChart({ investments }: InvestmentReturnsChartPr
         </div>
       </ModernCardHeader>
       <ModernCardContent className="pt-2 px-1 sm:px-4">
-        <div className="overflow-x-auto -mx-1 px-1 scrollbar-thin scrollbar-thumb-muted scrollbar-track-transparent">
-          <ChartContainer config={chartConfig} className="h-[200px] sm:h-[250px] w-full min-w-[400px]">
+          <ChartContainer config={chartConfig} className="h-[200px] sm:h-[250px] w-full">
             <BarChart data={chartData} margin={{ left: -10, right: 4, top: 8, bottom: 0 }}>
             <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border)" strokeOpacity={0.5} />
             <XAxis
@@ -95,15 +96,15 @@ export function InvestmentReturnsChart({ investments }: InvestmentReturnsChartPr
               tickMargin={2}
               angle={-45}
               textAnchor="end"
-              height={50}
+              height={40}
               tick={{ fill: "var(--muted-foreground)", fontSize: 9 }}
-              interval={0}
+              interval="preserveStartEnd"
             />
             <YAxis
               tickLine={false}
               axisLine={false}
               tickMargin={2}
-              width={45}
+              width={40}
               tick={{ fill: "var(--muted-foreground)", fontSize: 9 }}
               tickFormatter={(value) => {
                 if (value >= 1000000) return `₱${(value / 1000000).toFixed(1)}M`;
@@ -117,7 +118,7 @@ export function InvestmentReturnsChart({ investments }: InvestmentReturnsChartPr
                 if (!active || !payload || !payload.length) return null;
 
                 const data = payload[0].payload;
-                const returnRate = data.capital > 0 ? (data.returns / data.capital) * 100 : 0;
+                const returnRate = data.capital > 0 ? ((data.returns - data.capital) / data.capital) * 100 : 0;
                 return (
                   <div className="rounded-md border border-border bg-card p-3 shadow-card">
                     <p className="font-semibold text-foreground mb-2">{data.fullName}</p>
@@ -148,7 +149,6 @@ export function InvestmentReturnsChart({ investments }: InvestmentReturnsChartPr
               </Bar>
             </BarChart>
           </ChartContainer>
-        </div>
       </ModernCardContent>
     </ModernCard>
   );

@@ -187,7 +187,7 @@ export interface Investment {
   user_id: string;
   parent_investment_id: string | null;
   name: string;
-  investment_type: "stocks" | "crypto" | "real_estate" | "bonds" | "mutual_funds" | "business" | "other";
+  investment_type: "stocks" | "crypto" | "real_estate" | "bonds" | "mutual_funds" | "business" | "profit_share_12m" | "profit_share_16m" | "other";
   amount: number;
   current_value: number | null;
   transaction_type: "buy" | "sell" | "dividend" | "interest";
@@ -205,7 +205,7 @@ export interface Investment {
 export interface InvestmentFormData {
   parent_investment_id?: string;
   name: string;
-  investment_type: "stocks" | "crypto" | "real_estate" | "bonds" | "mutual_funds" | "business" | "other";
+  investment_type: "stocks" | "crypto" | "real_estate" | "bonds" | "mutual_funds" | "business" | "profit_share_12m" | "profit_share_16m" | "other";
   amount: number;
   current_value: number;
   transaction_type: "buy" | "sell" | "dividend" | "interest";
@@ -224,6 +224,7 @@ export interface InvestmentWithReminders extends Investment {
 export interface InvestmentStats {
   totalInvested: number;
   currentValue: number;
+  totalPayouts: number;
   totalReturns: number;
   returnPercentage: number;
   byType: {

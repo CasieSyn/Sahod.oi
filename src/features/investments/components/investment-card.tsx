@@ -25,6 +25,8 @@ const investmentTypeColors = {
   bonds: "bg-amber-500/10 text-amber-500 border-amber-500/20",
   mutual_funds: "bg-cyan-500/10 text-cyan-500 border-cyan-500/20",
   business: "bg-pink-500/10 text-pink-500 border-pink-500/20",
+  profit_share_12m: "bg-orange-500/10 text-orange-500 border-orange-500/20",
+  profit_share_16m: "bg-teal-500/10 text-teal-500 border-teal-500/20",
   other: "bg-gray-500/10 text-gray-500 border-gray-500/20",
 };
 
@@ -35,6 +37,8 @@ const investmentTypeLabels = {
   bonds: "Bonds",
   mutual_funds: "Mutual Funds",
   business: "Business",
+  profit_share_12m: "Profit-Share (12m)",
+  profit_share_16m: "Profit-Share (16m)",
   other: "Other",
 };
 
@@ -57,10 +61,9 @@ export function InvestmentCard({ investment, linkedReminders = [], categories = 
     return sum;
   }, 0) || 0;
 
-  // For parent investments with children, use total payouts as returns
   const hasChildren = investment.children && investment.children.length > 0;
-  const currentValue = hasChildren ? amount + totalPayouts : (investment.current_value ? Number(investment.current_value) : amount);
-  const returns = hasChildren ? totalPayouts : currentValue - amount;
+  const currentValue = hasChildren ? totalPayouts : (investment.current_value ? Number(investment.current_value) : amount);
+  const returns = hasChildren ? (totalPayouts - amount) : (currentValue - amount);
   const returnPercentage = amount > 0 ? (returns / amount) * 100 : 0;
   const isPositive = returns >= 0;
 

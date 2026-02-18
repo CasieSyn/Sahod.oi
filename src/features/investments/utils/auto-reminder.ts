@@ -117,17 +117,20 @@ export async function updateInvestmentPayoutReminder({
       return { error: "Not authenticated" };
     }
 
-    // Find existing reminder by investment_id FK (more reliable than name matching)
-    const { data: existingReminder } = await supabase
+    // Find the active (pending) reminder linked to this investment
+    const { data: existingReminders } = await supabase
       .from("reminders")
-      .select("id")
+      .select("id, reminder_date")
       .eq("user_id", user.id)
       .eq("investment_id", investmentId)
-      .eq("is_recurring", true)
-      .single();
+      .eq("status", "pending")
+      .order("reminder_date", { ascending: true })
+      .limit(1);
+
+    const existingReminder = existingReminders?.[0];
 
     if (!existingReminder) {
-      // No existing reminder, create a new one
+      // No active reminder found, create a new one
       return createInvestmentPayoutReminder({
         investmentId,
         investmentName,
@@ -137,18 +140,16 @@ export async function updateInvestmentPayoutReminder({
       });
     }
 
-    // Calculate updated dates (preserving original day)
+    // Calculate updated end date (preserving original day)
     const startDateObj = new Date(startDate);
-    const nextPayoutDate = addMonthsPreserveDay(startDateObj, 1);
     const endDate = addMonthsPreserveDay(startDateObj, durationMonths);
 
-    // Update the reminder
+    // Update the reminder — preserve existing reminder_date (don't reset the schedule)
     const { error } = await supabase
       .from("reminders")
       .update({
         title: `${investmentName} Payout`,
         description: notes || `Monthly investment payout for ${investmentName}`,
-        reminder_date: nextPayoutDate.toISOString(),
         recurrence_end_date: endDate.toISOString(),
       })
       .eq("id", existingReminder.id);

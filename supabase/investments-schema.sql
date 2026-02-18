@@ -4,7 +4,7 @@ CREATE TABLE IF NOT EXISTS investments (
   user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE NOT NULL,
   parent_investment_id UUID REFERENCES investments(id) ON DELETE CASCADE,
   name TEXT NOT NULL,
-  investment_type TEXT NOT NULL CHECK (investment_type IN ('stocks', 'crypto', 'real_estate', 'bonds', 'mutual_funds', 'business', 'other')),
+  investment_type TEXT NOT NULL CHECK (investment_type IN ('stocks', 'crypto', 'real_estate', 'bonds', 'mutual_funds', 'business', 'profit_share_12m', 'profit_share_16m', 'other')),
   amount DECIMAL(12,2) NOT NULL,
   current_value DECIMAL(12,2),
   transaction_type TEXT NOT NULL CHECK (transaction_type IN ('buy', 'sell', 'dividend', 'interest')),

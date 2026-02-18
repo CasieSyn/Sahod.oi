@@ -10,7 +10,7 @@ import {
   deleteInvestmentPayoutReminder,
 } from "../utils/auto-reminder";
 
-export async function getInvestments(): Promise<Investment[]> {
+export async function getInvestments(startDate?: string, endDate?: string): Promise<Investment[]> {
   const supabase = await createClient();
 
   const { data, error } = await supabase
@@ -26,6 +26,11 @@ export async function getInvestments(): Promise<Investment[]> {
 
   if (!data) return [];
 
+  const isInDateRange = (dateStr: string) => {
+    if (!startDate || !endDate) return true;
+    return dateStr >= startDate && dateStr <= endDate;
+  };
+
   // Group children under their parents
   const investmentMap = new Map<string, Investment>();
   const childrenMap = new Map<string, Investment[]>();
@@ -35,12 +40,14 @@ export async function getInvestments(): Promise<Investment[]> {
     investmentMap.set(investment.id, { ...investment, children: [] });
   });
 
-  // Second pass: group children under parents
+  // Second pass: group children under parents (only children in date range)
   data.forEach((investment) => {
     if (investment.parent_investment_id) {
-      const children = childrenMap.get(investment.parent_investment_id) || [];
-      children.push(investmentMap.get(investment.id)!);
-      childrenMap.set(investment.parent_investment_id, children);
+      if (isInDateRange(investment.transaction_date)) {
+        const children = childrenMap.get(investment.parent_investment_id) || [];
+        children.push(investmentMap.get(investment.id)!);
+        childrenMap.set(investment.parent_investment_id, children);
+      }
     }
   });
 
@@ -52,8 +59,13 @@ export async function getInvestments(): Promise<Investment[]> {
     }
   });
 
-  // Return only parent investments (null parent_investment_id)
-  return Array.from(investmentMap.values()).filter((inv) => !inv.parent_investment_id);
+  // Return parents where either the parent or any child is in range
+  return Array.from(investmentMap.values()).filter((inv) => {
+    if (inv.parent_investment_id) return false;
+    const parentInRange = isInDateRange(inv.transaction_date);
+    const hasChildInRange = (inv.children || []).length > 0;
+    return parentInRange || hasChildInRange;
+  });
 }
 
 export async function getInvestmentsWithReminders(): Promise<InvestmentWithReminders[]> {
@@ -114,13 +126,19 @@ export async function getParentInvestments(): Promise<Investment[]> {
   return data || [];
 }
 
-export async function getInvestmentStats(): Promise<InvestmentStats> {
+export async function getInvestmentStats(startDate?: string, endDate?: string): Promise<InvestmentStats> {
   const supabase = await createClient();
 
-  const { data, error } = await supabase
+  let query = supabase
     .from("investments")
     .select("amount, transaction_type, investment_type")
     .limit(1000);
+
+  if (startDate && endDate) {
+    query = query.gte("transaction_date", startDate).lte("transaction_date", endDate);
+  }
+
+  const { data, error } = await query;
 
   if (error || !data) {
     if (error) {
@@ -129,21 +147,18 @@ export async function getInvestmentStats(): Promise<InvestmentStats> {
     return {
       totalInvested: 0,
       currentValue: 0,
+      totalPayouts: 0,
       totalReturns: 0,
       returnPercentage: 0,
       byType: [],
     };
   }
 
-  // Simplified calculations:
-  // - totalInvested: Sum of all "buy" transactions (capital deployed)
-  // - totalReturns: Sum of all "dividend" and "interest" transactions (actual returns received)
-  // - currentValue: Same as totalInvested (we're not tracking market value changes)
   let totalInvested = 0;
-  let totalReturns = 0;
+  let totalPayouts = 0;
 
   // Group by type
-  const byTypeMap = new Map<string, { invested: number; returns: number; count: number }>();
+  const byTypeMap = new Map<string, { invested: number; payouts: number; count: number }>();
 
   data.forEach((investment) => {
     const amount = Number(investment.amount);
@@ -155,14 +170,13 @@ export async function getInvestmentStats(): Promise<InvestmentStats> {
       // Selling reduces your invested capital
       totalInvested -= amount;
     } else if (investment.transaction_type === "dividend" || investment.transaction_type === "interest") {
-      // These are actual returns received
-      totalReturns += amount;
+      totalPayouts += amount;
     }
 
     // Group by type
     const typeData = byTypeMap.get(investment.investment_type) || {
       invested: 0,
-      returns: 0,
+      payouts: 0,
       count: 0,
     };
 
@@ -173,18 +187,17 @@ export async function getInvestmentStats(): Promise<InvestmentStats> {
       typeData.invested -= amount;
       typeData.count -= 1;
     } else if (investment.transaction_type === "dividend" || investment.transaction_type === "interest") {
-      typeData.returns += amount;
+      typeData.payouts += amount;
     }
 
     byTypeMap.set(investment.investment_type, typeData);
   });
 
-  // Return percentage is based on actual returns vs invested capital
+  const totalReturns = totalPayouts - totalInvested;
   let returnPercentage = 0;
   if (totalInvested > 0) {
     returnPercentage = (totalReturns / totalInvested) * 100;
   }
-  // Round to 2 decimal places
   returnPercentage = Math.round(returnPercentage * 100) / 100;
 
   const byType = Array.from(byTypeMap.entries())
@@ -198,7 +211,8 @@ export async function getInvestmentStats(): Promise<InvestmentStats> {
 
   return {
     totalInvested,
-    currentValue: totalInvested, // Same as invested (simplified)
+    currentValue: totalInvested,
+    totalPayouts,
     totalReturns,
     returnPercentage,
     byType,

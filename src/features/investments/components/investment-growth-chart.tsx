@@ -55,14 +55,15 @@ export function InvestmentGrowthChart({ investments }: InvestmentGrowthChartProp
       name: inv.name,
     });
 
-    // Add all child returns
     inv.children?.forEach((child) => {
-      transactions.push({
-        date: parseISO(child.transaction_date),
-        type: "return",
-        amount: Number(child.amount),
-        name: inv.name,
-      });
+      if (child.transaction_type === "dividend" || child.transaction_type === "interest") {
+        transactions.push({
+          date: parseISO(child.transaction_date),
+          type: "return",
+          amount: Number(child.amount),
+          name: inv.name,
+        });
+      }
     });
   });
 
@@ -146,8 +147,7 @@ export function InvestmentGrowthChart({ investments }: InvestmentGrowthChartProp
         </div>
       </div>
       <ModernCardContent className="pt-4 px-1 sm:px-4">
-        <div className="overflow-x-auto -mx-1 px-1 scrollbar-thin scrollbar-thumb-muted scrollbar-track-transparent">
-          <ChartContainer config={chartConfig} className="h-[160px] sm:h-[200px] w-full min-w-[400px]">
+          <ChartContainer config={chartConfig} className="h-[160px] sm:h-[200px] w-full">
             <AreaChart data={chartData} margin={{ left: -10, right: 4, top: 8, bottom: 0 }}>
             <defs>
               <linearGradient id="capitalGradient" x1="0" y1="0" x2="0" y2="1">
@@ -171,7 +171,7 @@ export function InvestmentGrowthChart({ investments }: InvestmentGrowthChartProp
               tickLine={false}
               axisLine={false}
               tickMargin={2}
-              width={45}
+              width={40}
               tick={{ fill: "var(--muted-foreground)", fontSize: 9 }}
               tickFormatter={(value) => {
                 if (value >= 1000000) return `₱${(value / 1000000).toFixed(1)}M`;
@@ -185,7 +185,7 @@ export function InvestmentGrowthChart({ investments }: InvestmentGrowthChartProp
                 if (!active || !payload || !payload.length) return null;
 
                 const data = payload[0].payload;
-                const returnRate = data.capital > 0 ? (data.returns / data.capital) * 100 : 0;
+                const returnRate = data.capital > 0 ? ((data.returns - data.capital) / data.capital) * 100 : 0;
                 return (
                   <div className="rounded-md border border-border bg-card p-3 shadow-card">
                     <p className="font-semibold text-foreground mb-2">{data.fullDate}</p>
@@ -224,7 +224,6 @@ export function InvestmentGrowthChart({ investments }: InvestmentGrowthChartProp
               />
             </AreaChart>
           </ChartContainer>
-        </div>
       </ModernCardContent>
     </ModernCard>
   );

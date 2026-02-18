@@ -15,7 +15,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Bell } from "lucide-react";
+import { Bell, TriangleAlert } from "lucide-react";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { createInvestment, updateInvestment } from "../actions/manage-investments";
 import type { Investment } from "@/types";
 import { format } from "date-fns";
@@ -34,6 +42,8 @@ const investmentTypeLabels = {
   bonds: "Bonds",
   mutual_funds: "Mutual Funds",
   business: "Business",
+  profit_share_12m: "Profit-Share Contract (12 months)",
+  profit_share_16m: "Profit-Share Contract (16 months)",
   other: "Other",
 };
 
@@ -48,6 +58,7 @@ const durationOptions = [
   { value: "3", label: "3 months" },
   { value: "6", label: "6 months" },
   { value: "12", label: "12 months (1 year)" },
+  { value: "16", label: "16 months" },
   { value: "24", label: "24 months (2 years)" },
   { value: "36", label: "36 months (3 years)" },
   { value: "60", label: "60 months (5 years)" },
@@ -61,6 +72,10 @@ export function InvestmentForm({ investment, parentInvestments = [], onSuccess, 
   const [notes, setNotes] = useState(investment?.notes || "");
   const [autoCreateReminder, setAutoCreateReminder] = useState(investment?.auto_create_reminder || false);
   const [reminderDuration, setReminderDuration] = useState(String(investment?.reminder_duration_months || 12));
+  const [showRemoveWarning, setShowRemoveWarning] = useState(false);
+
+  // Whether the investment originally had a linked reminder (for warning on toggle off)
+  const hadExistingReminder = investment?.auto_create_reminder === true;
 
   // Track last processed state to prevent duplicate toasts (React Strict Mode runs effects twice)
   const lastProcessedState = useRef<typeof state>(null);
@@ -132,7 +147,7 @@ export function InvestmentForm({ investment, parentInvestments = [], onSuccess, 
         </div>
       )}
 
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
         <div className="space-y-2">
           <Label htmlFor="investment_type">Investment Type *</Label>
           <Select name="investment_type" defaultValue={investment?.investment_type || "stocks"} disabled={pending}>
@@ -180,7 +195,7 @@ export function InvestmentForm({ investment, parentInvestments = [], onSuccess, 
         {fieldErrors.amount && <p className="text-sm text-destructive">{fieldErrors.amount}</p>}
       </div>
 
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
         <div className="space-y-2">
           <Label htmlFor="transaction_date">Transaction Date *</Label>
           <Input
@@ -232,11 +247,19 @@ export function InvestmentForm({ investment, parentInvestments = [], onSuccess, 
             <Checkbox
               id="auto_create_reminder"
               checked={autoCreateReminder}
-              onCheckedChange={(checked) => setAutoCreateReminder(checked === true)}
+              onCheckedChange={(checked) => {
+                const turnOff = checked !== true;
+                // Show warning if turning off an existing reminder in edit mode
+                if (turnOff && hadExistingReminder) {
+                  setShowRemoveWarning(true);
+                  return;
+                }
+                setAutoCreateReminder(checked === true);
+              }}
               disabled={pending}
             />
             <Label htmlFor="auto_create_reminder" className="text-sm font-medium cursor-pointer">
-              Create recurring payout reminder
+              {investment ? "Recurring payout reminder" : "Create recurring payout reminder"}
             </Label>
             <input type="hidden" name="auto_create_reminder" value={autoCreateReminder.toString()} />
           </div>
@@ -267,10 +290,13 @@ export function InvestmentForm({ investment, parentInvestments = [], onSuccess, 
               <div className="flex items-start gap-3 p-3 text-sm bg-emerald/10 border border-emerald/20 rounded-lg">
                 <Bell className="size-5 text-emerald shrink-0 mt-0.5" />
                 <div>
-                  <p className="font-medium text-emerald">Reminder Settings</p>
+                  <p className="font-medium text-emerald">
+                    {investment && hadExistingReminder ? "Connected Reminder" : "Reminder Settings"}
+                  </p>
                   <p className="text-muted-foreground mt-1">
-                    A monthly recurring reminder will be created for {reminderDuration} months, starting from your
-                    investment start date. You can manage it in the Reminders section.
+                    {investment && hadExistingReminder
+                      ? "The linked payout reminder will be automatically updated with your changes."
+                      : `A monthly recurring reminder will be created for ${reminderDuration} months, starting from your investment start date. You can manage it in the Reminders section.`}
                   </p>
                 </div>
               </div>
@@ -283,7 +309,42 @@ export function InvestmentForm({ investment, parentInvestments = [], onSuccess, 
         </div>
       )}
 
-      <div className="flex gap-2 justify-end">
+      {/* Warning dialog when removing an existing reminder */}
+      <Dialog open={showRemoveWarning} onOpenChange={setShowRemoveWarning}>
+        <DialogContent showCloseButton={false}>
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <TriangleAlert className="size-5 text-destructive" />
+              Remove Linked Reminder?
+            </DialogTitle>
+            <DialogDescription>
+              This investment has a connected payout reminder. Turning this off will permanently delete the linked
+              reminder and all its scheduled occurrences. This action cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setShowRemoveWarning(false)}
+            >
+              Keep Reminder
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              onClick={() => {
+                setAutoCreateReminder(false);
+                setShowRemoveWarning(false);
+              }}
+            >
+              Remove Reminder
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <div className="flex flex-col-reverse sm:flex-row gap-2 sm:justify-end">
         {onCancel && (
           <Button type="button" variant="outline" onClick={onCancel} disabled={pending}>
             Cancel
