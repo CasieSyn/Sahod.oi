@@ -7,6 +7,7 @@ const ALLOWED_REDIRECTS = [
   "/login",
   "/records",
   "/investments",
+  "/savings",
   "/reminders",
   "/categories",
   "/settings",

@@ -5,6 +5,7 @@ import { RecordsTable } from "@/features/records/components/records-table";
 import { QuickDeductions } from "@/features/records/components/quick-deductions";
 import { QuickAdditionalPay } from "@/features/records/components/quick-additional-pay";
 import { SyncDatesButton } from "@/features/records/components/sync-dates-button";
+import { getInvestmentsEnabled } from "@/lib/feature-settings";
 import type { PayRecord, Category } from "@/types";
 
 async function getRecordsData() {
@@ -17,12 +18,19 @@ async function getRecordsData() {
     return null;
   }
 
+  let recordsQuery = supabase
+    .from("pay_records")
+    .select("*, category:categories(*)")
+    .eq("user_id", user.id)
+    .order("date", { ascending: false });
+
+  // Investments turned off in Settings: leave out income recorded from investments
+  if (!(await getInvestmentsEnabled(supabase, user.id))) {
+    recordsQuery = recordsQuery.is("investment_id", null);
+  }
+
   const [recordsResult, categoriesResult] = await Promise.all([
-    supabase
-      .from("pay_records")
-      .select("*, category:categories(*)")
-      .eq("user_id", user.id)
-      .order("date", { ascending: false }),
+    recordsQuery,
     supabase
       .from("categories")
       .select("*")

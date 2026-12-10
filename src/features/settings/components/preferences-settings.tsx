@@ -1,6 +1,10 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { cn } from "@/lib/utils";
+import { updateFeatureEnabled } from "@/features/settings/actions/update-feature-enabled";
+import type { FeatureKey } from "@/lib/feature-settings";
 import {
   Select,
   SelectContent,
@@ -9,7 +13,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { toast } from "sonner";
-import { Coins, Calendar, CalendarDays, CheckCircle2 } from "lucide-react";
+import { Coins, Calendar, CalendarDays, CheckCircle2, TrendingUp, Landmark } from "lucide-react";
 
 const PREFERENCES_KEY = "sahod_preferences";
 
@@ -71,7 +75,83 @@ function SettingCard({ icon, title, description, children }: SettingCardProps) {
   );
 }
 
-export function PreferencesSettings() {
+interface FeatureToggleProps {
+  feature: FeatureKey;
+  label: string;
+  initialEnabled: boolean;
+  /** Lets the settings page keep its copy of the profile in step */
+  onChange?: (feature: FeatureKey, enabled: boolean) => void;
+}
+
+/** On/off switch for one optional feature, saved to the user's profile. */
+function FeatureToggle({ feature, label, initialEnabled, onChange }: FeatureToggleProps) {
+  const router = useRouter();
+  const [enabled, setEnabled] = useState(initialEnabled);
+  const [saving, startTransition] = useTransition();
+
+  const toggle = () => {
+    const next = !enabled;
+    setEnabled(next); // show the change right away, undo below if saving fails
+
+    startTransition(async () => {
+      const result = await updateFeatureEnabled(feature, next);
+
+      if ("error" in result) {
+        setEnabled(!next);
+        toast.error(result.error);
+        return;
+      }
+
+      onChange?.(feature, next);
+      toast.success(`${label} turned ${next ? "on" : "off"}`, {
+        icon: <CheckCircle2 className="size-4 text-success" />,
+      });
+      // Re-render the layout so the sidebar menu updates
+      router.refresh();
+    });
+  };
+
+  return (
+    <div className="flex items-center gap-3 sm:justify-end">
+      <span className="text-sm text-muted-foreground">{enabled ? "On" : "Off"}</span>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={enabled}
+        aria-label={`Enable ${label}`}
+        disabled={saving}
+        onClick={toggle}
+        className={cn(
+          "relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors",
+          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+          "disabled:opacity-60 disabled:cursor-not-allowed",
+          enabled ? "bg-primary" : "bg-muted-foreground/30"
+        )}
+      >
+        <span
+          className={cn(
+            "inline-block size-5 rounded-full bg-background shadow transition-transform",
+            enabled ? "translate-x-[22px]" : "translate-x-0.5"
+          )}
+        />
+      </button>
+    </div>
+  );
+}
+
+interface PreferencesSettingsProps {
+  /** Current value of profiles.investments_enabled */
+  investmentsEnabled?: boolean;
+  /** Current value of profiles.savings_enabled */
+  savingsEnabled?: boolean;
+  onFeatureChange?: (feature: FeatureKey, enabled: boolean) => void;
+}
+
+export function PreferencesSettings({
+  investmentsEnabled = true,
+  savingsEnabled = true,
+  onFeatureChange,
+}: PreferencesSettingsProps = {}) {
   const [preferences, setPreferences] = useState<Preferences>(defaultPreferences);
   const [mounted, setMounted] = useState(false);
 
@@ -206,6 +286,42 @@ export function PreferencesSettings() {
         <strong>Note:</strong> These preferences are stored locally in your browser and will
         persist across sessions.
       </p>
+
+      {/* Features (saved to the account, not the browser) */}
+      <div className="pt-2">
+        <h3 className="font-medium text-foreground mb-1">Features</h3>
+        <p className="text-sm text-muted-foreground">
+          Turn off parts of the app you don&apos;t use. This is saved to your account.
+        </p>
+      </div>
+
+      <div className="space-y-4">
+        <SettingCard
+          icon={<TrendingUp className="size-5 text-primary" />}
+          title="Investments"
+          description="When off, the Investments menu is hidden and investment income and reminders are left out of the dashboard, records, budget and reminders. Nothing is deleted."
+        >
+          <FeatureToggle
+            feature="investments"
+            label="Investments"
+            initialEnabled={investmentsEnabled}
+            onChange={onFeatureChange}
+          />
+        </SettingCard>
+
+        <SettingCard
+          icon={<Landmark className="size-5 text-primary" />}
+          title="Savings"
+          description="When off, the Savings menu is hidden. Your goals and their history are kept."
+        >
+          <FeatureToggle
+            feature="savings"
+            label="Savings"
+            initialEnabled={savingsEnabled}
+            onChange={onFeatureChange}
+          />
+        </SettingCard>
+      </div>
     </div>
   );
 }

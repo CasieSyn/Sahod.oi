@@ -4,6 +4,7 @@ import { Header } from "@/components/layout/header";
 import { ModernCard, ModernCardContent } from "@/components/ui/modern-card";
 import { DateFilter } from "@/features/dashboard/components/date-filter";
 import { ExpensesOverview } from "@/features/expenses/components/expenses-overview";
+import { getInvestmentsEnabled } from "@/lib/feature-settings";
 import type { Budget, BudgetCategory, BudgetCategoryLink, PayRecord, Category } from "@/types";
 
 interface SearchParams {
@@ -123,6 +124,11 @@ async function getExpensesData(searchParams: SearchParams) {
     const startDateStr = format(startDate, "yyyy-MM-dd");
     const endDateStr = format(endDate, "yyyy-MM-dd");
     query = query.gte("date", startDateStr).lte("date", endDateStr);
+  }
+
+  // Investments turned off in Settings: leave out investment-linked records
+  if (!(await getInvestmentsEnabled(supabase, user.id))) {
+    query = query.is("investment_id", null);
   }
 
   const { data: expenses } = await query;

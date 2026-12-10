@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { MoreHorizontal, Pencil, Trash2, Target } from "lucide-react";
+import { MoreHorizontal, Pencil, Trash2, Target, ArrowDownToLine, ArrowUpFromLine } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -23,9 +23,11 @@ import type { SavingsCard as SavingsCardType } from "@/types";
 interface SavingsCardProps {
   card: SavingsCardType;
   onEdit: (card: SavingsCardType) => void;
+  /** Opens the deposit / withdraw dialog for this goal */
+  onTransact?: (card: SavingsCardType, type: "deposit" | "withdrawal") => void;
 }
 
-export function SavingsCard({ card, onEdit }: SavingsCardProps) {
+export function SavingsCard({ card, onEdit, onTransact }: SavingsCardProps) {
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [isPending, startTransition] = useTransition();
 
@@ -123,6 +125,31 @@ export function SavingsCard({ card, onEdit }: SavingsCardProps) {
               </div>
             </div>
           )}
+
+          {/* Deposit / Withdraw */}
+          {onTransact && (
+            <div className="grid grid-cols-2 gap-2 mt-4">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => onTransact(card, "deposit")}
+              >
+                <ArrowDownToLine className="size-4 mr-1.5" />
+                Deposit
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={card.current_amount <= 0}
+                onClick={() => onTransact(card, "withdrawal")}
+              >
+                <ArrowUpFromLine className="size-4 mr-1.5" />
+                Withdraw
+              </Button>
+            </div>
+          )}
         </div>
       </div>
 
@@ -132,7 +159,8 @@ export function SavingsCard({ card, onEdit }: SavingsCardProps) {
           <DialogHeader>
             <DialogTitle>Delete Savings Card</DialogTitle>
             <DialogDescription>
-              Are you sure you want to delete &quot;{card.title}&quot;? This action cannot be undone.
+              Are you sure you want to delete &quot;{card.title}&quot;? Its deposit and withdrawal
+              history is deleted with it. This action cannot be undone.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>

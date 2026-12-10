@@ -75,17 +75,26 @@ export function SavingsCardForm({ card, open, onOpenChange }: SavingsCardFormPro
             />
           </div>
 
-          {/* Current Amount */}
-          <div className="space-y-2">
-            <Label htmlFor="current_amount">Current Amount</Label>
-            <CurrencyInput
-              id="current_amount"
-              name="current_amount"
-              placeholder="0.00"
-              defaultValue={card?.current_amount ?? 0}
-              required
-            />
-          </div>
+          {/* Starting amount: only when creating. After that the balance
+              changes through deposits and withdrawals, so it always matches
+              the history. */}
+          {isEditing ? (
+            <input type="hidden" name="current_amount" value={card.current_amount} />
+          ) : (
+            <div className="space-y-2">
+              <Label htmlFor="current_amount">Starting Amount</Label>
+              <CurrencyInput
+                id="current_amount"
+                name="current_amount"
+                placeholder="0.00"
+                defaultValue={0}
+                required
+              />
+              <p className="text-xs text-muted-foreground">
+                What you have already saved. It is recorded as an opening balance.
+              </p>
+            </div>
+          )}
 
           {/* Target Amount (Optional) */}
           <div className="space-y-2">

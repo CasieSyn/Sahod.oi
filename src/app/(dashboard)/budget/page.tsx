@@ -4,9 +4,8 @@ import { Header } from "@/components/layout/header";
 import { ModernCard, ModernCardContent } from "@/components/ui/modern-card";
 import { BudgetOverview } from "@/features/budget/components/budget-overview";
 import { BudgetSettings } from "@/features/budget/components/budget-settings";
-import { SavingsCardsSection } from "@/features/budget/components/savings-cards-section";
 import { DateFilter } from "@/features/dashboard/components/date-filter";
-import { getSavingsCards } from "@/features/budget/actions/manage-savings-cards";
+import { getInvestmentsEnabled } from "@/lib/feature-settings";
 import type { Budget, BudgetCategory, BudgetCategoryLink, BudgetStats, PayRecord } from "@/types";
 
 interface SearchParams {
@@ -139,6 +138,11 @@ async function getBudgetData(searchParams: SearchParams) {
     query = query.gte("date", startDateStr).lte("date", endDateStr);
   }
 
+  // Investments turned off in Settings: leave out income recorded from investments
+  if (!(await getInvestmentsEnabled(supabase, user.id))) {
+    query = query.is("investment_id", null);
+  }
+
   const { data: records } = await query;
 
   // Calculate totals
@@ -246,10 +250,7 @@ export default async function BudgetPage({
   searchParams: Promise<SearchParams>;
 }) {
   const params = await searchParams;
-  const [data, savingsCards] = await Promise.all([
-    getBudgetData(params),
-    getSavingsCards(),
-  ]);
+  const data = await getBudgetData(params);
 
   if (!data) {
     return (
@@ -324,8 +325,6 @@ export default async function BudgetPage({
           subCategorySpending={data.subCategorySpending}
         />
 
-        {/* Savings Cards Section */}
-        <SavingsCardsSection cards={savingsCards} />
       </div>
     </div>
   );
