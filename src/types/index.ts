@@ -3,6 +3,10 @@ export interface Profile {
   id: string;
   full_name: string | null;
   avatar_url: string | null;
+  /** Missing on databases that have not run the migration yet; treat as true. */
+  investments_enabled?: boolean;
+  /** Same: missing until its migration is run; treat as true. */
+  savings_enabled?: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -246,6 +250,19 @@ export interface SavingsCard {
   display_order: number;
   created_at: string;
   updated_at: string;
+}
+
+/** One deposit into, or withdrawal from, a savings goal. */
+export interface SavingsTransaction {
+  id: string;
+  user_id: string;
+  savings_card_id: string;
+  type: "deposit" | "withdrawal";
+  /** Always positive; `type` gives the direction. */
+  amount: number;
+  note: string | null;
+  date: string;
+  created_at: string;
 }
 
 export interface SavingsCardFormData {

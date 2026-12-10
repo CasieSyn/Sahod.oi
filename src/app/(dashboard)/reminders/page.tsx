@@ -3,6 +3,8 @@ import { Header } from "@/components/layout/header";
 import { RemindersList } from "@/features/reminders/components/reminders-list";
 import { getRemindersWithInvestments } from "@/features/reminders/actions/manage-reminders";
 import { getParentInvestments } from "@/features/investments/actions/manage-investments";
+import { createClient } from "@/lib/supabase/server";
+import { getInvestmentsEnabled } from "@/lib/feature-settings";
 
 export const metadata = {
   title: "Reminders | Sahod.io",
@@ -10,10 +12,27 @@ export const metadata = {
 };
 
 export default async function RemindersPage() {
-  const [reminders, parentInvestments] = await Promise.all([
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  const investmentsEnabled = user
+    ? await getInvestmentsEnabled(supabase, user.id)
+    : true;
+
+  const [allReminders, parentInvestments] = await Promise.all([
     getRemindersWithInvestments(),
-    getParentInvestments(),
+    // Investments turned off in Settings: nothing to link a reminder to
+    investmentsEnabled ? getParentInvestments() : Promise.resolve([]),
   ]);
+
+  // ...and reminders that belong to an investment are hidden
+  const reminders = investmentsEnabled
+    ? allReminders
+    : allReminders.filter(
+        (reminder) =>
+          !reminder.investment_id && reminder.reminder_type !== "investment"
+      );
 
   return (
     <div className="flex-1 bg-background">

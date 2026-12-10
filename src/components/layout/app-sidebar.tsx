@@ -15,6 +15,7 @@ import {
   ChevronsLeft,
   ChevronsRight,
   Wallet,
+  Landmark,
 } from "lucide-react";
 import { User } from "@supabase/supabase-js";
 
@@ -48,6 +49,7 @@ import {
 } from "@/components/ui/tooltip";
 import { logout } from "@/features/auth/actions/logout";
 import { cn } from "@/lib/utils";
+import { isInvestmentsEnabled, isSavingsEnabled } from "@/lib/feature-settings";
 
 const navItems = [
   {
@@ -64,6 +66,11 @@ const navItems = [
     title: "Investments",
     href: "/investments",
     icon: TrendingUp,
+  },
+  {
+    title: "Savings",
+    href: "/savings",
+    icon: Landmark,
   },
   {
     title: "Budget",
@@ -118,6 +125,13 @@ function SidebarNavContent({ user, profile }: AppSidebarProps) {
 
   const isCollapsed = state === "collapsed";
 
+  // Hide menus for features the user turned off in Settings > Preferences
+  const hiddenHrefs = [
+    !isInvestmentsEnabled(profile) && "/investments",
+    !isSavingsEnabled(profile) && "/savings",
+  ];
+  const visibleNavItems = navItems.filter((item) => !hiddenHrefs.includes(item.href));
+
   return (
     <>
       {/* Header with Logo - NobleUI Style */}
@@ -169,7 +183,7 @@ function SidebarNavContent({ user, profile }: AppSidebarProps) {
           </SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu className="gap-1">
-              {navItems.map((item) => {
+              {visibleNavItems.map((item) => {
                 const isActive = pathname === item.href;
                 return (
                   <SidebarMenuItem key={item.href}>

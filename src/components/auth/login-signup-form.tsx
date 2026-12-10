@@ -1,15 +1,28 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useTransition } from 'react';
 import { useActionState } from 'react';
 import Image from 'next/image';
 import { Lock, Mail, Github, Facebook, Linkedin } from 'lucide-react';
 import { toast } from 'sonner';
 import { login } from '@/features/auth/actions/login';
 import { signup } from '@/features/auth/actions/signup';
+import { signInWithGoogle } from '@/features/auth/actions/google';
 
-const LoginSignupForm = () => {
+type LoginSignupFormProps = {
+  /** True when /auth/callback sent the user back with ?error=auth */
+  authError?: boolean;
+};
+
+const LoginSignupForm = ({ authError = false }: LoginSignupFormProps) => {
   const [isActive, setIsActive] = useState(false);
+  const [googlePending, startGoogleTransition] = useTransition();
+
+  const handleGoogleClick = () => {
+    startGoogleTransition(async () => {
+      await signInWithGoogle();
+    });
+  };
   const [loginState, loginAction, loginPending] = useActionState(login, null);
   const [signupState, signupAction, signupPending] = useActionState(signup, null);
   const lastProcessedSignupState = useRef<typeof signupState>(null);
@@ -163,7 +176,8 @@ const LoginSignupForm = () => {
           justify-content: center;
         }
 
-        .social-icons a {
+        .social-icons a,
+        .social-icons button {
           display: inline-flex;
           padding: 10px;
           border: 2px solid #ccc;
@@ -171,6 +185,16 @@ const LoginSignupForm = () => {
           font-size: 24px;
           color: #333;
           margin: 0 8px;
+        }
+
+        .social-icons button {
+          background: transparent;
+          cursor: pointer;
+        }
+
+        .social-icons button:disabled {
+          opacity: .6;
+          cursor: not-allowed;
         }
 
         .toggle-box {
@@ -312,6 +336,11 @@ const LoginSignupForm = () => {
               <Image src="/Logo2.png" alt="Sahod.io" width={180} height={50} style={{height: '48px', width: 'auto'}} priority />
             </div>
             <h1>Login</h1>
+            {authError && !loginState?.error && (
+              <div style={{padding: '12px', marginBottom: '15px', backgroundColor: '#fee', border: '1px solid #fcc', borderRadius: '8px', color: '#c00', fontSize: '14px'}}>
+                Sign-in failed. Please try again.
+              </div>
+            )}
             {loginState?.error && (
               <div style={{padding: '12px', marginBottom: '15px', backgroundColor: '#fee', border: '1px solid #fcc', borderRadius: '8px', color: '#c00', fontSize: '14px'}}>
                 {loginState.error}
@@ -333,7 +362,7 @@ const LoginSignupForm = () => {
             </button>
             <p>or login with social platforms</p>
             <div className="social-icons">
-              <a href="#"><span style={{color: '#db4437'}}><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg></span></a>
+              <button type="button" aria-label="Continue with Google" onClick={handleGoogleClick} disabled={googlePending}><span style={{color: '#db4437'}}><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg></span></button>
               <a href="#"><Facebook size={24} color="#1877f2" /></a>
               <a href="#"><Github size={24} /></a>
               <a href="#"><Linkedin size={24} color="#0077b5" /></a>
@@ -382,7 +411,7 @@ const LoginSignupForm = () => {
             </button>
             <p>or register with social platforms</p>
             <div className="social-icons">
-              <a href="#"><span style={{color: '#db4437'}}><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg></span></a>
+              <button type="button" aria-label="Continue with Google" onClick={handleGoogleClick} disabled={googlePending}><span style={{color: '#db4437'}}><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg></span></button>
               <a href="#"><Facebook size={24} color="#1877f2" /></a>
               <a href="#"><Github size={24} /></a>
               <a href="#"><Linkedin size={24} color="#0077b5" /></a>

@@ -42,6 +42,7 @@ export async function updateSession(request: NextRequest) {
     "/budget",
     "/reminders",
     "/investments",
+    "/savings",
   ];
   const isProtectedPath = protectedPaths.some(path =>
     request.nextUrl.pathname === path || request.nextUrl.pathname.startsWith(path + "/")

@@ -10,6 +10,7 @@ import { SavingsRateCard } from "@/features/dashboard/components/savings-rate-ca
 import { GovernmentContributions } from "@/features/dashboard/components/government-contributions";
 import { ThirteenthMonthCard } from "@/features/dashboard/components/thirteenth-month-card";
 import { ADDITIONAL_PAY_TYPES } from "@/features/records/constants/additional-pay";
+import { getInvestmentsEnabled } from "@/lib/feature-settings";
 import type { DashboardStats, MonthlyData, CategoryBreakdown, PayRecord } from "@/types";
 
 interface SearchParams {
@@ -77,6 +78,12 @@ async function getDashboardData(searchParams: SearchParams) {
     query = query.gte("date", startDateStr).lte("date", endDateStr);
   }
 
+  // Investments turned off in Settings: leave out income recorded from investments
+  const investmentsEnabled = await getInvestmentsEnabled(supabase, user.id);
+  if (!investmentsEnabled) {
+    query = query.is("investment_id", null);
+  }
+
   const { data: periodRecords, error: recordsError } = await query;
 
   if (recordsError) {
@@ -128,12 +135,16 @@ async function getDashboardData(searchParams: SearchParams) {
 
   // Fetch previous period data
   if (prevStartDate && prevEndDate) {
-    const prevQuery = supabase
+    let prevQuery = supabase
       .from("pay_records")
       .select("*, category:categories(*)")
       .eq("user_id", user.id)
       .gte("date", format(prevStartDate, "yyyy-MM-dd"))
       .lte("date", format(prevEndDate, "yyyy-MM-dd"));
+
+    if (!investmentsEnabled) {
+      prevQuery = prevQuery.is("investment_id", null);
+    }
 
     const { data: prevRecords } = await prevQuery;
 
@@ -282,6 +293,10 @@ async function getDashboardData(searchParams: SearchParams) {
     recentQuery = recentQuery.gte("date", startDateStr).lte("date", endDateStr);
   }
 
+  if (!investmentsEnabled) {
+    recentQuery = recentQuery.is("investment_id", null);
+  }
+
   const { data: recentRecords } = await recentQuery
     .order("date", { ascending: false })
     .limit(10);
@@ -289,13 +304,19 @@ async function getDashboardData(searchParams: SearchParams) {
   // Calculate YTD basic salary for 13th month pay
   const yearStart = startOfYear(new Date());
   const yearEnd = endOfYear(new Date());
-  const { data: ytdRecords } = await supabase
+  let ytdQuery = supabase
     .from("pay_records")
     .select("*, category:categories(*)")
     .eq("user_id", user.id)
     .eq("type", "income")
     .gte("date", format(yearStart, "yyyy-MM-dd"))
     .lte("date", format(yearEnd, "yyyy-MM-dd"));
+
+  if (!investmentsEnabled) {
+    ytdQuery = ytdQuery.is("investment_id", null);
+  }
+
+  const { data: ytdRecords } = await ytdQuery;
 
   let totalBasicSalaryYTD = 0;
   const monthsWithSalary = new Set<string>();

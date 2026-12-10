@@ -10,6 +10,10 @@ CREATE TABLE IF NOT EXISTS profiles (
   id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
   full_name TEXT,
   avatar_url TEXT,
+  -- false hides the Investments menu and investment-linked data
+  investments_enabled BOOLEAN NOT NULL DEFAULT true,
+  -- false hides the Savings menu
+  savings_enabled BOOLEAN NOT NULL DEFAULT true,
   created_at TIMESTAMPTZ DEFAULT NOW(),
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
@@ -197,15 +201,28 @@ CREATE TRIGGER on_auth_user_created
   AFTER INSERT ON auth.users
   FOR EACH ROW EXECUTE FUNCTION create_default_categories();
 
--- Function to create profile on user signup
-CREATE OR REPLACE FUNCTION create_profile_for_user()
+-- Function to create profile on user signup.
+-- Copies the name and photo sent by OAuth providers such as Google;
+-- both stay NULL for email/password signups.
+CREATE OR REPLACE FUNCTION public.create_profile_for_user()
 RETURNS TRIGGER AS $$
 BEGIN
-  INSERT INTO profiles (id)
-  VALUES (NEW.id);
+  INSERT INTO public.profiles (id, full_name, avatar_url)
+  VALUES (
+    NEW.id,
+    COALESCE(
+      NEW.raw_user_meta_data->>'full_name',
+      NEW.raw_user_meta_data->>'name'
+    ),
+    COALESCE(
+      NEW.raw_user_meta_data->>'avatar_url',
+      NEW.raw_user_meta_data->>'picture'
+    )
+  )
+  ON CONFLICT (id) DO NOTHING;
   RETURN NEW;
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = '';
 
 -- Trigger to create profile on user signup
 DROP TRIGGER IF EXISTS on_auth_user_created_profile ON auth.users;

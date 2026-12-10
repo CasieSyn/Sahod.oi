@@ -5,6 +5,7 @@ import { Plus, PiggyBank } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SavingsCard } from "./savings-card";
 import { SavingsCardForm } from "./savings-card-form";
+import { SavingsTransactionDialog } from "@/features/savings/components/savings-transaction-dialog";
 import type { SavingsCard as SavingsCardType } from "@/types";
 
 interface SavingsCardsSectionProps {
@@ -25,6 +26,23 @@ export function SavingsCardsSection({ cards }: SavingsCardsSectionProps) {
     if (!open) {
       setEditingCard(undefined);
     }
+  };
+
+  // Deposit / withdraw dialog. `openCount` goes into the dialog's key so each
+  // opening is a fresh form (otherwise the last "success" state would close
+  // it again straight away).
+  const [transacting, setTransacting] = useState<{
+    card: SavingsCardType;
+    type: "deposit" | "withdrawal";
+    openCount: number;
+  } | null>(null);
+
+  const handleTransact = (card: SavingsCardType, type: "deposit" | "withdrawal") => {
+    setTransacting((current) => ({
+      card,
+      type,
+      openCount: (current?.openCount ?? 0) + 1,
+    }));
   };
 
   // Calculate totals
@@ -84,9 +102,27 @@ export function SavingsCardsSection({ cards }: SavingsCardsSectionProps) {
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {cards.map((card) => (
-            <SavingsCard key={card.id} card={card} onEdit={handleEdit} />
+            <SavingsCard
+              key={card.id}
+              card={card}
+              onEdit={handleEdit}
+              onTransact={handleTransact}
+            />
           ))}
         </div>
+      )}
+
+      {/* Deposit / Withdraw Dialog */}
+      {transacting && (
+        <SavingsTransactionDialog
+          key={`${transacting.card.id}-${transacting.type}-${transacting.openCount}`}
+          card={transacting.card}
+          type={transacting.type}
+          open
+          onOpenChange={(open) => {
+            if (!open) setTransacting(null);
+          }}
+        />
       )}
 
       {/* Add/Edit Dialog */}

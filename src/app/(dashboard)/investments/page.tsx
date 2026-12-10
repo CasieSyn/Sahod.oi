@@ -3,7 +3,9 @@ import { Header } from "@/components/layout/header";
 import { DateFilter } from "@/features/dashboard/components/date-filter";
 import { getInvestments, getInvestmentStats, getInvestmentsWithReminders } from "@/features/investments/actions/manage-investments";
 import { InvestmentsList } from "@/features/investments/components/investments-list";
+import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { getInvestmentsEnabled } from "@/lib/feature-settings";
 import type { Category } from "@/types";
 
 interface SearchParams {
@@ -55,6 +57,14 @@ export default async function InvestmentsPage({
   const endDateStr = endDate ? format(endDate, "yyyy-MM-dd") : undefined;
 
   const supabase = await createClient();
+
+  // Feature turned off in Settings: the page is not available
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (user && !(await getInvestmentsEnabled(supabase, user.id))) {
+    redirect("/dashboard");
+  }
 
   const [investments, stats, investmentsWithReminders, categoriesResult] = await Promise.all([
     getInvestments(startDateStr, endDateStr),

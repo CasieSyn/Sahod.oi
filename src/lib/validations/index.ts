@@ -228,6 +228,27 @@ export const savingsCardSchema = z.object({
   color: z.string().min(1, "Please select a color").default("#10b981"),
 });
 
+// Savings deposit / withdrawal schema
+export const savingsTransactionSchema = z.object({
+  savings_card_id: z.string().uuid("Invalid savings goal"),
+  type: z.enum(["deposit", "withdrawal"], {
+    error: "Choose deposit or withdrawal",
+  }),
+  amount: z
+    .number({ error: "Amount must be a valid number" })
+    .positive("Amount must be greater than 0")
+    .max(9999999999.99, "Amount is too large"),
+  note: z
+    .string()
+    .max(200, "Note must be less than 200 characters")
+    .optional()
+    .or(z.literal("")),
+  date: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Invalid date format")
+    .refine((val) => !isNaN(Date.parse(val)), "Invalid date format"),
+});
+
 // Budget Expense schema
 export const budgetExpenseSchema = z.object({
   budget_category_id: z.string().uuid("Invalid budget category"),
@@ -256,6 +277,7 @@ export type CategoryInput = z.infer<typeof categorySchema>;
 export type PayRecordInput = z.infer<typeof payRecordSchema>;
 export type BudgetInput = z.infer<typeof budgetSchema>;
 export type SavingsCardInput = z.infer<typeof savingsCardSchema>;
+export type SavingsTransactionInput = z.infer<typeof savingsTransactionSchema>;
 export type BudgetExpenseInput = z.infer<typeof budgetExpenseSchema>;
 
 // Validation helper for server actions

@@ -9,6 +9,11 @@ import { CategoriesSettings } from "@/features/settings/components/categories-se
 import { PreferencesSettings } from "@/features/settings/components/preferences-settings";
 import { User, Palette, Tag, Settings2, ChevronRight, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import {
+  FEATURE_COLUMNS,
+  isInvestmentsEnabled,
+  isSavingsEnabled,
+} from "@/lib/feature-settings";
 import type { Profile, Category } from "@/types";
 
 const settingsTabs = [
@@ -180,7 +185,19 @@ export default function SettingsPage() {
                   <ProfileForm profile={profile} email={email} />
                 )}
                 {activeTab === "appearance" && <ThemeSettings />}
-                {activeTab === "preferences" && <PreferencesSettings />}
+                {activeTab === "preferences" && (
+                  <PreferencesSettings
+                    investmentsEnabled={isInvestmentsEnabled(profile)}
+                    savingsEnabled={isSavingsEnabled(profile)}
+                    onFeatureChange={(feature, enabled) =>
+                      setProfile((current) =>
+                        current
+                          ? { ...current, [FEATURE_COLUMNS[feature]]: enabled }
+                          : current
+                      )
+                    }
+                  />
+                )}
                 {activeTab === "categories" && (
                   <CategoriesSettings categories={categories} />
                 )}
